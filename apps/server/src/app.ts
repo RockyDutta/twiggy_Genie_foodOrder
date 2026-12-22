@@ -1,10 +1,39 @@
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import type { AuthStore } from './auth/store.js';
+import { jsonError } from './middleware/error.js';
+import { type AppVariables, createRequireAuth } from './middleware/requireAuth.js';
+import { createAuthRouter } from './routes/auth.js';
+
+export interface CreateAppOptions {
+  corsOrigin?: string;
+  authStore?: AuthStore;
+  rateLimitMax?: number;
+  rateLimitWindowMs?: number;
+  now?: () => Date;
+}
 
 /**
  * Creates the Twiggy Hono application.
  */
-export function createApp(): Hono {
-  const app = new Hono();
+export function createApp(options: CreateAppOptions = {}): Hono<{ Variables: AppVariables }> {
+  const app = new Hono<{ Variables: AppVariables }>();
+
+  if (options.corsOrigin) {
+    app.use(
+      '*',
+      cors({
+        origin: options.corsOrigin,
+        allowHeaders: ['Content-Type', 'Authorization'],
+        allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+      }),
+    );
+  }
+
+  app.onError((err, c) => {
+    console.error('Unhandled server error:', err);
+    return jsonError(c, 500, 'INTERNAL_ERROR', 'An unexpected server error occurred.');
+  });
 
   app.get('/health', (c) => {
     return c.json({
@@ -12,6 +41,20 @@ export function createApp(): Hono {
       service: 'twiggy-server',
     });
   });
+
+  if (options.authStore) {
+    const requireAuth = createRequireAuth(options.authStore, options.now);
+    app.route(
+      '/',
+      createAuthRouter({
+        authStore: options.authStore,
+        requireAuth,
+        rateLimitMax: options.rateLimitMax,
+        rateLimitWindowMs: options.rateLimitWindowMs,
+        now: options.now,
+      }),
+    );
+  }
 
   return app;
 }

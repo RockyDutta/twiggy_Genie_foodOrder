@@ -1,10 +1,18 @@
 import 'dotenv/config';
 import { serve } from '@hono/node-server';
+import { createDb } from '@twiggy/db';
 import { createApp } from './app.js';
+import { createDrizzleAuthStore } from './auth/store.js';
 import { loadEnv } from './env.js';
 
 const env = loadEnv();
-const app = createApp();
+const dbBundle = env.DATABASE_URL ? createDb(env.DATABASE_URL) : null;
+const authStore = dbBundle ? createDrizzleAuthStore(dbBundle.db) : undefined;
+
+const app = createApp({
+  corsOrigin: env.CORS_ORIGIN,
+  ...(authStore ? { authStore } : {}),
+});
 
 serve(
   {
