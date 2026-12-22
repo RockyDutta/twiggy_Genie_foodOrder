@@ -1,1 +1,1 @@
-export const CORE_PACKAGE_NAME = '@twiggy/core';
+export * from './safety.js';
