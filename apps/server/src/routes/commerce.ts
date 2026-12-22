@@ -1,0 +1,274 @@
+import {
+  addToCart,
+  cancelOrder,
+  getMenu,
+  previewOrder,
+  placeOrder,
+  searchRestaurants,
+  trackOrder,
+  viewCart,
+} from '@twiggy/core';
+import { Hono, type MiddlewareHandler } from 'hono';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { z } from 'zod';
+import type { CommerceStore } from '../commerce/store.js';
+import { jsonError } from '../middleware/error.js';
+import type { AppVariables } from '../middleware/requireAuth.js';
+
+function mapCoreErrorStatus(code: string): ContentfulStatusCode {
+  switch (code) {
+    case 'DISH_NOT_FOUND':
+    case 'RESTAURANT_NOT_FOUND':
+    case 'ORDER_NOT_FOUND':
+    case 'CONFIRMATION_NOT_FOUND':
+      return 404;
+    case 'DIFFERENT_RESTAURANT':
+    case 'RESTAURANT_CLOSED':
+    case 'CART_CHANGED':
+    case 'HIGH_VALUE_RECONFIRM':
+    case 'ORDER_CANNOT_CANCEL':
+    case 'CONFIRMATION_USED':
+    case 'CONFIRMATION_EXPIRED':
+      return 409;
+    case 'DIET_CONFLICT':
+    case 'ALLERGEN_CONFLICT':
+    case 'BUDGET_EXCEEDED':
+    case 'CITY_MISMATCH':
+      return 422;
+    default:
+      return 400;
+  }
+}
+
+const searchQuerySchema = z.object({
+  query: z.string().optional(),
+  cuisine: z.string().optional(),
+  veg: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  max_price: z.coerce.number().int().min(0).optional(),
+  min_rating: z.coerce.number().min(0).max(5).optional(),
+  max_eta_min: z.coerce.number().int().min(1).optional(),
+  spice_min: z.coerce.number().int().min(0).optional(),
+  exclude_allergens: z
+    .string()
+    .transform((v) =>
+      v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    )
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(50).optional(),
+});
+
+const menuQuerySchema = z.object({
+  exclude_allergens: z
+    .string()
+    .transform((v) =>
+      v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    )
+    .optional(),
+});
+
+const addToCartBodySchema = z.object({
+  dish_id: z.string().min(1),
+  quantity: z.number().int().min(0),
+  mode: z.enum(['add', 'set']).optional(),
+  replace_dish_id: z.string().min(1).optional(),
+  exclude_allergens: z.array(z.string()).optional(),
+});
+
+const previewOrderBodySchema = z.object({
+  max_total: z.number().int().min(0).optional(),
+});
+
+const placeOrderBodySchema = z.object({
+  confirmation_id: z.string().optional(),
+});
+
+export interface CommerceRouterOptions {
+  commerceStore: CommerceStore;
+  requireAuth: MiddlewareHandler<{ Variables: AppVariables }>;
+  orderStepSeconds?: number;
+  now?: () => Date;
+}
+
+/**
+ * Thin Zod-validated REST wrappers around packages/core commerce functions.
+ */
+export function createCommerceRouter(
+  options: CommerceRouterOptions,
+): Hono<{ Variables: AppVariables }> {
+  const router = new Hono<{ Variables: AppVariables }>();
+  const nowFn = options.now ?? (() => new Date());
+  const stepSeconds = options.orderStepSeconds ?? 30;
+
+  router.use('/api/restaurants*', options.requireAuth);
+  router.use('/api/cart*', options.requireAuth);
+  router.use('/api/orders*', options.requireAuth);
+
+  router.get('/api/restaurants', async (c) => {
+    const parsed = searchQuerySchema.safeParse(c.req.query());
+    if (!parsed.success) {
+      return jsonError(
+        c,
+        400,
+        'VALIDATION_ERROR',
+        parsed.error.issues.map((i) => `${i.path.join('.') || 'query'}: ${i.message}`).join('; '),
+      );
+    }
+
+    const user = c.get('user');
+    const cityRestaurants = await options.commerceStore.listRestaurantsByCity(user.city);
+    const cityDishes = await options.commerceStore.listDishesByRestaurantIds(
+      cityRestaurants.map((r) => r.id),
+    );
+
+    const result = searchRestaurants({
+      user,
+      restaurants: cityRestaurants,
+      dishes: cityDishes,
+      filters: parsed.data,
+      now: nowFn(),
+    });
+
+    return c.json(result);
+  });
+
+  router.get('/api/restaurants/:id/menu', async (c) => {
+    const parsed = menuQuerySchema.safeParse(c.req.query());
+    if (!parsed.success) {
+      return jsonError(c, 400, 'VALIDATION_ERROR', 'Invalid query parameters.');
+    }
+
+    const user = c.get('user');
+    const restaurant = await options.commerceStore.getRestaurantById(c.req.param('id'));
+    if (!restaurant || restaurant.city.trim().toLowerCase() !== user.city.trim().toLowerCase()) {
+      return jsonError(c, 404, 'RESTAURANT_NOT_FOUND', 'Restaurant was not found in your city.');
+    }
+
+    const restaurantDishes = await options.commerceStore.getDishesByRestaurant(restaurant.id);
+    const menu = getMenu({
+      user,
+      restaurant,
+      dishes: restaurantDishes,
+      excludeAllergens: parsed.data.exclude_allergens,
+      now: nowFn(),
+    });
+
+    return c.json(menu);
+  });
+
+  router.get('/api/cart', async (c) => {
+    const cart = await viewCart(options.commerceStore, c.get('user'), nowFn());
+    return c.json({ cart });
+  });
+
+  router.post('/api/cart/items', async (c) => {
+    const rawBody = await c.req.json().catch(() => null);
+    const parsed = addToCartBodySchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return jsonError(
+        c,
+        400,
+        'VALIDATION_ERROR',
+        parsed.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '),
+      );
+    }
+
+    const res = await addToCart(options.commerceStore, c.get('user'), parsed.data, nowFn());
+    if (!res.ok) {
+      return jsonError(c, mapCoreErrorStatus(res.code), res.code, res.message, res.nextStep);
+    }
+
+    return c.json({ cart: res.cart });
+  });
+
+  router.post('/api/orders/preview', async (c) => {
+    const rawBody = await c.req.json().catch(() => ({}));
+    const parsed = previewOrderBodySchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return jsonError(
+        c,
+        400,
+        'VALIDATION_ERROR',
+        parsed.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '),
+      );
+    }
+
+    const res = await previewOrder(options.commerceStore, c.get('user'), parsed.data, nowFn());
+    if (!res.ok) {
+      return jsonError(c, mapCoreErrorStatus(res.code), res.code, res.message, res.nextStep);
+    }
+
+    return c.json(res);
+  });
+
+  router.post('/api/orders', async (c) => {
+    const rawBody = await c.req.json().catch(() => ({}));
+    const parsed = placeOrderBodySchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return jsonError(c, 400, 'VALIDATION_ERROR', 'Invalid order placement payload.');
+    }
+
+    const res = await placeOrder(
+      options.commerceStore,
+      c.get('user'),
+      parsed.data,
+      nowFn(),
+      undefined,
+      stepSeconds,
+    );
+    if (!res.ok) {
+      const status = mapCoreErrorStatus(res.code);
+      return c.json(
+        {
+          error: {
+            code: res.code,
+            message: res.message,
+            nextStep: res.nextStep,
+            ...(res.new_confirmation_id
+              ? { new_confirmation_id: res.new_confirmation_id }
+              : {}),
+          },
+        },
+        status,
+      );
+    }
+
+    return c.json(res, 201);
+  });
+
+  router.get('/api/orders', async (c) => {
+    const list = await options.commerceStore.listOrdersByUser(c.get('userId'));
+    return c.json({ orders: list });
+  });
+
+  router.get('/api/orders/:id', async (c) => {
+    const res = await trackOrder(options.commerceStore, c.get('userId'), c.req.param('id'));
+    if (!res.ok) {
+      return jsonError(c, mapCoreErrorStatus(res.code), res.code, res.message, res.nextStep);
+    }
+    return c.json(res);
+  });
+
+  router.post('/api/orders/:id/cancel', async (c) => {
+    const res = await cancelOrder(
+      options.commerceStore,
+      c.get('userId'),
+      c.req.param('id'),
+      nowFn(),
+    );
+    if (!res.ok) {
+      return jsonError(c, mapCoreErrorStatus(res.code), res.code, res.message, res.nextStep);
+    }
+    return c.json(res);
+  });
+
+  return router;
+}

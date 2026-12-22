@@ -1,13 +1,17 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { AuthStore } from './auth/store.js';
+import type { CommerceStore } from './commerce/store.js';
 import { jsonError } from './middleware/error.js';
 import { type AppVariables, createRequireAuth } from './middleware/requireAuth.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createCommerceRouter } from './routes/commerce.js';
 
 export interface CreateAppOptions {
   corsOrigin?: string;
   authStore?: AuthStore;
+  commerceStore?: CommerceStore;
+  orderStepSeconds?: number;
   rateLimitMax?: number;
   rateLimitWindowMs?: number;
   now?: () => Date;
@@ -54,6 +58,18 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Variables: App
         now: options.now,
       }),
     );
+
+    if (options.commerceStore) {
+      app.route(
+        '/',
+        createCommerceRouter({
+          commerceStore: options.commerceStore,
+          requireAuth,
+          orderStepSeconds: options.orderStepSeconds,
+          now: options.now,
+        }),
+      );
+    }
   }
 
   return app;
