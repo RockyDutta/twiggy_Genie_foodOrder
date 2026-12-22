@@ -4,6 +4,11 @@ import { stepCountIs, streamText, type ModelMessage } from 'ai';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import type { AuthUser } from '../auth/store.js';
+import {
+  collectPriorConfirmationIds,
+  isApproval,
+  wrapToolsWithApprovalGate,
+} from '../chat/approval.js';
 import type { ChatStore } from '../chat/store.js';
 import { jsonError } from '../middleware/error.js';
 import type { AppVariables } from '../middleware/requireAuth.js';
@@ -11,6 +16,7 @@ import type { AppVariables } from '../middleware/requireAuth.js';
 const chatBodySchema = z.object({
   session_id: z.string().min(1).optional(),
   message: z.string().trim().min(1, 'message is required'),
+  confirm_action: z.boolean().optional(),
 });
 
 export interface ChatStreamResult {
@@ -130,6 +136,11 @@ export function createChatRouter(options: ChatRouterOptions): Hono<{ Variables: 
       return jsonError(c, 404, 'SESSION_NOT_FOUND', 'Chat session was not found for this user.');
     }
 
+    // Capture confirmation IDs from EARLIER turns before appending this turn's user message
+    const priorHistoryRows = await options.chatStore.listMessages(session.id);
+    const priorConfirmationIds = collectPriorConfirmationIds(priorHistoryRows);
+    const approved = parsed.data.confirm_action === true || isApproval(parsed.data.message);
+
     await options.chatStore.appendMessage({
       sessionId: session.id,
       role: 'user',
@@ -157,7 +168,11 @@ export function createChatRouter(options: ChatRouterOptions): Hono<{ Variables: 
 
         try {
           mcpClient = await makeMcpClient({ url: options.mcpUrl, bearerToken });
-          const tools = await mcpClient.tools();
+          const rawTools = await mcpClient.tools();
+          const tools = wrapToolsWithApprovalGate(rawTools, {
+            approved,
+            priorConfirmationIds,
+          });
 
           const result = runStreamText({
             modelName,
