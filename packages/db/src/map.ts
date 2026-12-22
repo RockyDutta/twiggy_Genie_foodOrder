@@ -154,15 +154,19 @@ export function resolveFoodType(raw: Record<string, unknown>): {
   const rawDiet =
     typeof raw.diet === 'string'
       ? raw.diet.trim().toLowerCase()
-      : typeof raw.food_type === 'string'
-        ? raw.food_type.trim().toLowerCase()
-        : undefined;
+      : typeof raw.veg_type === 'string'
+        ? raw.veg_type.trim().toLowerCase()
+        : typeof raw.food_type === 'string'
+          ? raw.food_type.trim().toLowerCase()
+          : undefined;
 
   let veg = parseStrictBoolean(raw.veg ?? raw.is_veg ?? raw.isVeg);
   let containsEgg = parseStrictBoolean(
     raw.contains_egg ?? raw.containsEgg ?? raw.has_egg ?? raw.egg,
   );
-  let jain = parseStrictBoolean(raw.jain ?? raw.is_jain ?? raw.isJain);
+  let jain = parseStrictBoolean(
+    raw.jain ?? raw.jain_friendly ?? raw.is_jain ?? raw.isJain,
+  );
 
   if (rawDiet) {
     if (rawDiet === 'jain') {
@@ -196,22 +200,32 @@ export function resolveFoodType(raw: Record<string, unknown>): {
   };
 }
 
-function parseOpeningHours(raw: unknown): Record<string, unknown> {
+function parseOpeningHours(raw: unknown, isOpenFlag?: unknown): Record<string, unknown> {
+  let result: Record<string, unknown> = {};
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-    return raw as Record<string, unknown>;
-  }
-  if (typeof raw === 'string' && raw.trim()) {
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return parsed as Record<string, unknown>;
+    result = { ...(raw as Record<string, unknown>) };
+  } else if (typeof raw === 'string' && raw.trim()) {
+    const trimmed = raw.trim();
+    const rangeMatch = /^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/.exec(trimmed);
+    if (rangeMatch) {
+      result = { open: rangeMatch[1]!, close: rangeMatch[2]! };
+    } else {
+      try {
+        const parsed = JSON.parse(trimmed) as unknown;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          result = parsed as Record<string, unknown>;
+        } else {
+          result = { raw: trimmed };
+        }
+      } catch {
+        result = { raw: trimmed };
       }
-    } catch {
-      return { raw: raw.trim() };
     }
-    return { raw: raw.trim() };
   }
-  return {};
+  if (typeof isOpenFlag === 'boolean') {
+    result.is_open = isOpenFlag;
+  }
+  return result;
 }
 
 const rawRestaurantSchema = z.object({
@@ -224,6 +238,8 @@ const rawRestaurantSchema = z.object({
   lng: z.coerce.number().min(-180).max(180),
   openingHours: z.unknown().optional(),
   opening_hours: z.unknown().optional(),
+  open_hours: z.unknown().optional(),
+  is_open: z.unknown().optional(),
   description: z.string().optional().default(''),
 });
 
@@ -238,6 +254,7 @@ const rawDishSchema = z.object({
   spice_level: z.coerce.number().int().min(0).optional(),
   prepMin: z.coerce.number().int().min(0).optional(),
   prep_min: z.coerce.number().int().min(0).optional(),
+  prep_minutes: z.coerce.number().int().min(0).optional(),
   rating: z.coerce.number().min(0).max(5).optional().default(0),
   allergens: z.unknown().optional(),
 });
@@ -276,7 +293,10 @@ export function mapRestaurants(rows: unknown[]): MapResult<MappedRestaurant> {
       rating: d.rating,
       lat: d.lat,
       lng: d.lng,
-      openingHours: parseOpeningHours(d.openingHours ?? d.opening_hours),
+      openingHours: parseOpeningHours(
+        d.openingHours ?? d.opening_hours ?? d.open_hours,
+        d.is_open,
+      ),
       description: d.description,
     });
   });
@@ -325,7 +345,7 @@ export function mapDishes(rows: unknown[]): MapResult<MappedDish> {
       jain: foodType.jain,
       spice: d.spice ?? d.spice_level ?? 0,
       allergens: normalizeAllergens(d.allergens),
-      prepMin: d.prepMin ?? d.prep_min ?? 15,
+      prepMin: d.prepMin ?? d.prep_min ?? d.prep_minutes ?? 15,
       rating: d.rating,
     });
   });

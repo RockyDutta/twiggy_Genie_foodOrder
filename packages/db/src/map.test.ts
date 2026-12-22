@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { mapDishes, mapRestaurants, normalizeAllergens, resolveFoodType } from './map.js';
 
@@ -112,5 +114,22 @@ describe('mapRestaurants and mapDishes', () => {
     expect(res.valid[0]?.spice).toBe(3);
     expect(res.rejected).toHaveLength(1);
     expect(res.rejected[0]?.id).toBe('dish-bad');
+  });
+
+  it('maps all 120 real restaurants and 3,000 real dishes from data/ with 0 rejections', () => {
+    const restPath = resolve(__dirname, '../../../data/restaurants.json');
+    const dishPath = resolve(__dirname, '../../../data/dishes.json');
+    if (!existsSync(restPath) || !existsSync(dishPath)) return;
+
+    const rawRestaurants = JSON.parse(readFileSync(restPath, 'utf8')) as unknown[];
+    const rawDishes = JSON.parse(readFileSync(dishPath, 'utf8')) as unknown[];
+
+    const mappedRest = mapRestaurants(rawRestaurants);
+    const mappedDish = mapDishes(rawDishes);
+
+    expect(mappedRest.rejected).toEqual([]);
+    expect(mappedRest.valid).toHaveLength(120);
+    expect(mappedDish.rejected).toEqual([]);
+    expect(mappedDish.valid).toHaveLength(3000);
   });
 });

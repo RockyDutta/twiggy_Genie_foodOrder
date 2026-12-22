@@ -88,6 +88,10 @@ export function isOpen(
     return false;
   }
 
+  if (openingHours.is_open === false) {
+    return false;
+  }
+
   const ist = new Date(now.getTime() + IST_OFFSET_MS);
   const todayIndex = ist.getUTCDay();
   const yesterdayIndex = (todayIndex + 6) % 7;

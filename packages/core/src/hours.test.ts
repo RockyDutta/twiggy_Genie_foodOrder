@@ -39,8 +39,9 @@ describe('isOpen', () => {
     expect(isOpen(perDay, istDate(2026, 12, 23, 2, 0))).toBe(false);
   });
 
-  it('returns false when openingHours are missing or invalid', () => {
+  it('returns false when openingHours are missing, invalid, or is_open is false', () => {
     expect(isOpen(null, istDate(2026, 12, 22, 12, 0))).toBe(false);
     expect(isOpen({}, istDate(2026, 12, 22, 12, 0))).toBe(false);
+    expect(isOpen({ open: '09:00', close: '22:00', is_open: false }, istDate(2026, 12, 22, 12, 0))).toBe(false);
   });
 });
