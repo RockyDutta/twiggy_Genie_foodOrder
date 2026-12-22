@@ -361,6 +361,7 @@ export async function placeOrder(
   input: PlaceOrderInput,
   now: Date = new Date(),
   ttlMs: number = CONFIRMATION_TTL_MS,
+  stepSeconds: number = INITIAL_ORDER_TRANSITION_DELAY_MS / 1000,
 ): Promise<PlaceOrderResult> {
   const confirmationId = input.confirmation_id?.trim();
   if (!confirmationId) {
@@ -453,7 +454,7 @@ export async function placeOrder(
         deliveryFee: checked.deliveryFee,
         total: checked.total,
         etaMinutes: checked.etaMinutes,
-        nextTransitionAt: new Date(now.getTime() + INITIAL_ORDER_TRANSITION_DELAY_MS),
+        nextTransitionAt: new Date(now.getTime() + stepSeconds * 1000),
         items: checked.items.map((i) => ({
           dishId: i.dishId,
           dishNameSnapshot: i.name,
