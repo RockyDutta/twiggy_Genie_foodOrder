@@ -6,6 +6,7 @@ import { jsonError } from './middleware/error.js';
 import { type AppVariables, createRequireAuth } from './middleware/requireAuth.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createCommerceRouter } from './routes/commerce.js';
+import { createEvalRouter } from './routes/eval.js';
 
 export interface CreateAppOptions {
   corsOrigin?: string;
@@ -66,6 +67,15 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Variables: App
           commerceStore: options.commerceStore,
           requireAuth,
           orderStepSeconds: options.orderStepSeconds,
+          now: options.now,
+        }),
+      );
+
+      app.route(
+        '/',
+        createEvalRouter({
+          authStore: options.authStore,
+          commerceStore: options.commerceStore,
           now: options.now,
         }),
       );

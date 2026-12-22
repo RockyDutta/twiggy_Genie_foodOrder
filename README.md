@@ -21,6 +21,15 @@ All core business rules and safety guardrails (dietary profiles, allergen checks
 | G3 | Live order tracking in chat (SSE / WebSocket) | Not started |
 | Bonus | Voice, Hinglish, group orders, time/weather suggestions | Not started |
 
+## Test token
+
+```bash
+curl -X POST $BASE_URL/api/eval/token \
+  -H 'Content-Type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Pune","budget":500}'
+# returns {"token":"..."}
+```
+
 ## AI usage log
 
 | Step | Tool/model | Generated | Checked/changed by me |
