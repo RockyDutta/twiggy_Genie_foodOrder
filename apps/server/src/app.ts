@@ -86,6 +86,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Variables: App
         createMcpRouter({
           commerceStore: options.commerceStore,
           requireAuth,
+          orderStepSeconds: options.orderStepSeconds,
           now: options.now,
         }),
       );

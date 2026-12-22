@@ -6,6 +6,7 @@ import type { AppVariables } from '../middleware/requireAuth.js';
 export interface McpRouterOptions {
   commerceStore: CommerceStore;
   requireAuth: MiddlewareHandler<{ Variables: AppVariables }>;
+  orderStepSeconds?: number;
   now?: () => Date;
 }
 
@@ -16,6 +17,7 @@ export function createMcpRouter(options: McpRouterOptions): Hono<{ Variables: Ap
   const router = new Hono<{ Variables: AppVariables }>();
   const mcpHandler = createTwiggyMcpHandler({
     commerceStore: options.commerceStore,
+    orderStepSeconds: options.orderStepSeconds,
     now: options.now,
   });
 
