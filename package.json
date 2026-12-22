@@ -11,7 +11,8 @@
     "dev": "npm run dev --workspace=@twiggy/server",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:migrate": "npm run db:migrate --workspace=@twiggy/db"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
