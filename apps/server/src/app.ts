@@ -7,6 +7,7 @@ import { type AppVariables, createRequireAuth } from './middleware/requireAuth.j
 import { createAuthRouter } from './routes/auth.js';
 import { createCommerceRouter } from './routes/commerce.js';
 import { createEvalRouter } from './routes/eval.js';
+import { createMcpRouter } from './routes/mcp.js';
 
 export interface CreateAppOptions {
   corsOrigin?: string;
@@ -76,6 +77,15 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Variables: App
         createEvalRouter({
           authStore: options.authStore,
           commerceStore: options.commerceStore,
+          now: options.now,
+        }),
+      );
+
+      app.route(
+        '/',
+        createMcpRouter({
+          commerceStore: options.commerceStore,
+          requireAuth,
           now: options.now,
         }),
       );
