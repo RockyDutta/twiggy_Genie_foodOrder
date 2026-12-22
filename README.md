@@ -30,6 +30,40 @@ curl -X POST $BASE_URL/api/eval/token \
 # returns {"token":"..."}
 ```
 
+## Production Migrate & Seed (Supabase)
+
+Use the **Supabase Session pooler** connection string (IPv4-compatible) as `DATABASE_URL` and confirm your Supabase project is not paused:
+
+```bash
+# Set DATABASE_URL in your shell or .env (never commit .env)
+npm run db:migrate
+npm run db:seed
+```
+
+The second `npm run db:seed` run is idempotent and inserts 0 new rows (120 restaurants, 3,000 dishes).
+
+## Connecting MCP Inspector
+
+1. Mint a bearer token from your deployed server (`$BASE_URL`, e.g. `https://twiggy-server.onrender.com`):
+
+```bash
+curl -X POST $BASE_URL/api/eval/token \
+  -H 'Content-Type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+2. Launch MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+3. In Inspector:
+   - **Transport Type**: `Streamable HTTP`
+   - **URL**: `$BASE_URL/mcp`
+   - **Headers**: `Authorization: Bearer <TOKEN>`
+4. Connect and run `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, and `cancel_order`.
+
 ## AI usage log
 
 | Step | Tool/model | Generated | Checked/changed by me |

@@ -10,13 +10,17 @@
   "scripts": {
     "dev": "npm run dev --workspace=@twiggy/server",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p evals/tsconfig.json --noEmit",
     "test": "vitest run",
     "db:migrate": "npm run db:migrate --workspace=@twiggy/db",
-    "db:seed": "npm run db:seed --workspace=@twiggy/db"
+    "db:seed": "npm run db:seed --workspace=@twiggy/db",
+    "eval:hidden": "tsx evals/mcp_hidden.ts"
   },
   "devDependencies": {
+    "@ai-sdk/google": "^4.0.148",
+    "@ai-sdk/mcp": "^2.0.121",
     "@types/node": "^22.0.0",
+    "ai": "^7.1.17",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"

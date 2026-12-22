@@ -3,6 +3,7 @@ import { serve } from '@hono/node-server';
 import { createDb } from '@twiggy/db';
 import { createApp } from './app.js';
 import { createDrizzleAuthStore } from './auth/store.js';
+import { createDrizzleChatStore } from './chat/store.js';
 import { createDrizzleCommerceStore } from './commerce/store.js';
 import { loadEnv } from './env.js';
 import { startOrderSimulator } from './simulator.js';
@@ -11,11 +12,15 @@ const env = loadEnv();
 const dbBundle = env.DATABASE_URL ? createDb(env.DATABASE_URL) : null;
 const authStore = dbBundle ? createDrizzleAuthStore(dbBundle.db) : undefined;
 const commerceStore = dbBundle ? createDrizzleCommerceStore(dbBundle.db) : undefined;
+const chatStore = dbBundle ? createDrizzleChatStore(dbBundle.db) : undefined;
 
 const app = createApp({
   corsOrigin: env.CORS_ORIGIN,
   ...(authStore ? { authStore } : {}),
   ...(commerceStore ? { commerceStore } : {}),
+  ...(chatStore ? { chatStore } : {}),
+  mcpUrl: env.MCP_URL ?? `http://127.0.0.1:${env.PORT}/mcp`,
+  geminiModel: env.GEMINI_MODEL,
   orderStepSeconds: env.ORDER_STEP_SECONDS,
 });
 

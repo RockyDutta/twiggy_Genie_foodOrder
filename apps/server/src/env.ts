@@ -7,6 +7,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
+  MCP_URL: z.string().url().optional(),
   ORDER_STEP_SECONDS: z.coerce.number().int().min(1).default(30),
 });
 
