@@ -95,7 +95,14 @@ export interface CommerceRouterOptions {
   commerceStore: CommerceStore;
   requireAuth: MiddlewareHandler<{ Variables: AppVariables }>;
   orderStepSeconds?: number;
+  streamPollMs?: number;
   now?: () => Date;
+}
+
+const FINAL_ORDER_STATUSES = new Set(['DELIVERED', 'CANCELLED']);
+
+function formatSseEvent(event: string, data: unknown): Uint8Array {
+  return new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
 /**
@@ -107,6 +114,7 @@ export function createCommerceRouter(
   const router = new Hono<{ Variables: AppVariables }>();
   const nowFn = options.now ?? (() => new Date());
   const stepSeconds = options.orderStepSeconds ?? 30;
+  const streamPollMs = options.streamPollMs ?? 1000;
 
   router.use('/api/restaurants*', options.requireAuth);
   router.use('/api/cart*', options.requireAuth);
@@ -255,6 +263,92 @@ export function createCommerceRouter(
       return jsonError(c, mapCoreErrorStatus(res.code), res.code, res.message, res.nextStep);
     }
     return c.json(res);
+  });
+
+  router.get('/api/orders/:id/stream', async (c) => {
+    const userId = c.get('userId');
+    const orderId = c.req.param('id');
+    const initial = await trackOrder(options.commerceStore, userId, orderId);
+    if (!initial.ok) {
+      return jsonError(c, mapCoreErrorStatus(initial.code), initial.code, initial.message, initial.nextStep);
+    }
+
+    const abortSignal = c.req.raw.signal;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        let closed = false;
+        let lastStatus = '';
+        let lastTimelineLen = -1;
+        let timer: ReturnType<typeof setInterval> | null = null;
+
+        const cleanup = () => {
+          if (timer) {
+            clearInterval(timer);
+            timer = null;
+          }
+          if (!closed) {
+            closed = true;
+            try {
+              controller.close();
+            } catch {
+              // Stream may already be closed
+            }
+          }
+        };
+
+        const emitOrder = (order: {
+          id: string;
+          status: string;
+          total: number;
+          etaMinutes: number;
+          nextTransitionAt: string | null;
+          timeline: Array<{ status: string; note: string | null; createdAt: string }>;
+        }) => {
+          if (closed) return;
+          if (order.status !== lastStatus || order.timeline.length !== lastTimelineLen) {
+            lastStatus = order.status;
+            lastTimelineLen = order.timeline.length;
+            controller.enqueue(formatSseEvent('status', order));
+          }
+          if (FINAL_ORDER_STATUSES.has(order.status)) {
+            controller.enqueue(formatSseEvent('done', { id: order.id, status: order.status }));
+            cleanup();
+          }
+        };
+
+        abortSignal.addEventListener('abort', cleanup, { once: true });
+
+        emitOrder(initial.order);
+        if (closed) return;
+
+        timer = setInterval(() => {
+          void trackOrder(options.commerceStore, userId, orderId)
+            .then((next) => {
+              if (!next.ok) {
+                if (!closed) {
+                  controller.enqueue(
+                    formatSseEvent('error', { code: next.code, message: next.message }),
+                  );
+                }
+                cleanup();
+                return;
+              }
+              emitOrder(next.order);
+            })
+            .catch(() => {
+              cleanup();
+            });
+        }, streamPollMs);
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+      },
+    });
   });
 
   router.post('/api/orders/:id/cancel', async (c) => {

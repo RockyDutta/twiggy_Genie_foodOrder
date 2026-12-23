@@ -279,3 +279,130 @@ export async function streamChat(params: {
     }
   }
 }
+
+export interface OrderTrackingEvent {
+  status: string;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface OrderTrackingData {
+  id: string;
+  status: string;
+  total: number;
+  etaMinutes: number;
+  nextTransitionAt: string | null;
+  timeline: OrderTrackingEvent[];
+}
+
+const FINAL_ORDER_STATUSES = new Set(['DELIVERED', 'CANCELLED']);
+
+/**
+ * Streams live order status via fetch + Authorization header (not EventSource).
+ * Automatically reconnects on unexpected disconnects and stops at DELIVERED / CANCELLED.
+ */
+export async function streamOrderStatus(params: {
+  orderId: string;
+  onStatus: (order: OrderTrackingData) => void;
+  onConnectionState?: (state: 'live' | 'reconnecting' | 'done' | 'error') => void;
+  signal?: AbortSignal;
+  maxReconnects?: number;
+}): Promise<void> {
+  const maxReconnects = params.maxReconnects ?? 5;
+  let attempts = 0;
+  let reachedFinal = false;
+
+  while (!reachedFinal && !params.signal?.aborted) {
+    try {
+      const token = getStoredToken();
+      const headers = new Headers();
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+
+      const res = await fetch(
+        `${API_BASE_URL}/api/orders/${encodeURIComponent(params.orderId)}/stream`,
+        {
+          method: 'GET',
+          headers,
+          signal: params.signal,
+        },
+      );
+
+      if (!res.ok || !res.body) {
+        throw new Error(`Order stream failed (${res.status})`);
+      }
+
+      attempts = 0;
+      params.onConnectionState?.('live');
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (!reachedFinal && !params.signal?.aborted) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let sepIndex = buffer.indexOf('\n\n');
+        while (sepIndex !== -1) {
+          const frame = buffer.slice(0, sepIndex);
+          buffer = buffer.slice(sepIndex + 2);
+          sepIndex = buffer.indexOf('\n\n');
+
+          let eventName = 'status';
+          const dataLines: string[] = [];
+          for (const line of frame.split(/\r?\n/)) {
+            if (line.startsWith('event:')) eventName = line.slice(6).trim();
+            else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+          }
+          if (dataLines.length === 0) continue;
+
+          try {
+            const parsed = JSON.parse(dataLines.join('\n')) as Record<string, unknown>;
+            if (eventName === 'status') {
+              const order = parsed as unknown as OrderTrackingData;
+              params.onStatus(order);
+              if (FINAL_ORDER_STATUSES.has(order.status)) {
+                reachedFinal = true;
+                params.onConnectionState?.('done');
+              }
+            } else if (eventName === 'done') {
+              reachedFinal = true;
+              params.onConnectionState?.('done');
+            }
+          } catch {
+            // Ignore malformed frame
+          }
+        }
+      }
+
+      if (reachedFinal || params.signal?.aborted) {
+        return;
+      }
+    } catch {
+      if (params.signal?.aborted || reachedFinal) return;
+    }
+
+    attempts += 1;
+    if (attempts > maxReconnects) {
+      params.onConnectionState?.('error');
+      return;
+    }
+
+    params.onConnectionState?.('reconnecting');
+    const delayMs = Math.min(4000, 500 * 2 ** (attempts - 1));
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, delayMs);
+      params.signal?.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        { once: true },
+      );
+    });
+  }
+}

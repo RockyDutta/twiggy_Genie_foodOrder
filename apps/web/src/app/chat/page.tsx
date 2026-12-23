@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { CartPanel } from '@/components/CartPanel';
+import { OrderTracker } from '@/components/OrderTracker';
 import { PreviewCard, type OrderPreviewData } from '@/components/PreviewCard';
 import { ToolTrace, type ToolTraceItem } from '@/components/ToolTrace';
 import { ApiError, getCart, getStoredToken, streamChat, type CartView } from '@/lib/api';
@@ -14,6 +15,7 @@ interface ChatBubble {
   tools: ToolTraceItem[];
   preview?: OrderPreviewData;
   confirmed?: boolean;
+  orderId?: string;
 }
 
 function tryParseToolOutput(raw: unknown): Record<string, unknown> | null {
@@ -171,6 +173,7 @@ export default function ChatPage() {
               }
 
               let preview: OrderPreviewData | undefined;
+              let placedOrderId: string | undefined;
               if (toolName === 'preview_order' && parsed?.ok === true && parsed.summary) {
                 preview = {
                   confirmation_id: String(parsed.confirmation_id ?? ''),
@@ -178,6 +181,12 @@ export default function ChatPage() {
                   summary: parsed.summary as OrderPreviewData['summary'],
                 };
                 lastPreviewRef.current = preview;
+              } else if (
+                toolName === 'place_order' &&
+                parsed?.ok === true &&
+                typeof parsed.order_id === 'string'
+              ) {
+                placedOrderId = parsed.order_id;
               } else if (
                 toolName === 'place_order' &&
                 parsed?.code === 'HIGH_VALUE_RECONFIRM' &&
@@ -217,6 +226,7 @@ export default function ChatPage() {
                     ...m,
                     tools,
                     ...(preview ? { preview, confirmed: false } : {}),
+                    ...(placedOrderId ? { orderId: placedOrderId } : {}),
                   };
                 }),
               );
@@ -323,6 +333,7 @@ export default function ChatPage() {
                     }
                   />
                 )}
+                {msg.orderId && <OrderTracker orderId={msg.orderId} />}
               </div>
             </div>
           ))}

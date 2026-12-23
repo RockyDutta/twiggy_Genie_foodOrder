@@ -20,6 +20,7 @@ export interface CreateAppOptions {
   geminiModel?: string;
   chatOverrides?: Partial<Pick<ChatRouterOptions, 'createMcpClientFn' | 'streamTextFn' | 'maxSteps'>>;
   orderStepSeconds?: number;
+  streamPollMs?: number;
   rateLimitMax?: number;
   rateLimitWindowMs?: number;
   now?: () => Date;
@@ -74,6 +75,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Variables: App
           commerceStore: options.commerceStore,
           requireAuth,
           orderStepSeconds: options.orderStepSeconds,
+          streamPollMs: options.streamPollMs,
           now: options.now,
         }),
       );
