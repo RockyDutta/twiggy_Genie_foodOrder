@@ -64,6 +64,14 @@ npx @modelcontextprotocol/inspector
    - **Headers**: `Authorization: Bearer <TOKEN>`
 4. Connect and run `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, and `cancel_order`.
 
+## Web Deployment (Render Static Site)
+
+`render.yaml` defines both services:
+- **`twiggy-server`** (Node Web Service, `starter` plan): set `WEB_ORIGIN` to your deployed `twiggy-web` HTTPS URL (e.g. `https://twiggy-web.onrender.com`) so CORS allows the frontend origin and `Authorization` header.
+- **`twiggy-web`** (Static Site, publishes `./apps/web/out`): set `NEXT_PUBLIC_API_URL` to your deployed `twiggy-server` HTTPS URL (e.g. `https://twiggy-server.onrender.com`) before building.
+
+After deploying, open the `twiggy-web` URL in an **incognito window** and verify: signup → edit profile → chat order flow → live cart refresh → preview Confirm → live order tracking to `DELIVERED`.
+
 ## AI usage log
 
 | Step | Tool/model | Generated | Checked/changed by me |

@@ -11,6 +11,7 @@ services:
         value: production
       - key: DATABASE_URL
         sync: false
+      # Set to the deployed twiggy-web HTTPS URL (e.g. https://twiggy-web.onrender.com)
       - key: WEB_ORIGIN
         sync: false
       - key: CORS_ORIGIN
@@ -21,3 +22,26 @@ services:
         value: gemini-2.5-flash
       - key: ORDER_STEP_SECONDS
         value: "30"
+
+  - type: web
+    name: twiggy-web
+    runtime: static
+    buildCommand: npm install && npm run build --workspace=@twiggy/web
+    staticPublishPath: ./apps/web/out
+    routes:
+      - type: rewrite
+        source: /login
+        destination: /login.html
+      - type: rewrite
+        source: /signup
+        destination: /signup.html
+      - type: rewrite
+        source: /profile
+        destination: /profile.html
+      - type: rewrite
+        source: /chat
+        destination: /chat.html
+    envVars:
+      # Set to the deployed twiggy-server HTTPS URL (e.g. https://twiggy-server.onrender.com)
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
