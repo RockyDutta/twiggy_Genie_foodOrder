@@ -15,7 +15,7 @@ const commerceStore = dbBundle ? createDrizzleCommerceStore(dbBundle.db) : undef
 const chatStore = dbBundle ? createDrizzleChatStore(dbBundle.db) : undefined;
 
 const app = createApp({
-  corsOrigin: env.CORS_ORIGIN,
+  corsOrigin: env.WEB_ORIGIN ?? env.CORS_ORIGIN,
   ...(authStore ? { authStore } : {}),
   ...(commerceStore ? { commerceStore } : {}),
   ...(chatStore ? { chatStore } : {}),

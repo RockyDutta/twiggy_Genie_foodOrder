@@ -29,4 +29,27 @@ describe('loadEnv', () => {
       /Invalid environment configuration/,
     );
   });
+
+  it('supports WEB_ORIGIN env override', () => {
+    const env = loadEnv({ WEB_ORIGIN: 'https://twiggy-web.onrender.com' });
+    expect(env.WEB_ORIGIN).toBe('https://twiggy-web.onrender.com');
+  });
+});
+
+describe('CORS for WEB_ORIGIN', () => {
+  it('allows the configured WEB_ORIGIN and Authorization header', async () => {
+    const app = createApp({ corsOrigin: 'https://twiggy-web.onrender.com' });
+    const preflight = await app.request('/health', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://twiggy-web.onrender.com',
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'Authorization, Content-Type',
+      },
+    });
+    expect(preflight.headers.get('access-control-allow-origin')).toBe(
+      'https://twiggy-web.onrender.com',
+    );
+    expect(preflight.headers.get('access-control-allow-headers')).toContain('Authorization');
+  });
 });
