@@ -1,5 +1,11 @@
-import 'dotenv/config';
+import { config as loadDotenv } from 'dotenv';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
+
+const serverCurrentDir = dirname(fileURLToPath(import.meta.url));
+loadDotenv({ path: resolve(serverCurrentDir, '../../../.env') });
+loadDotenv();
 import { createDb } from '@twiggy/db';
 import { createApp } from './app.js';
 import { createDrizzleAuthStore } from './auth/store.js';

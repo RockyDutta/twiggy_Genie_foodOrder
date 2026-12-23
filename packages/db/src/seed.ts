@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import { config as loadDotenv } from 'dotenv';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +6,10 @@ import { sql } from 'drizzle-orm';
 import { createDb } from './client.js';
 import { mapDishes, mapRestaurants, type RejectedRow } from './map.js';
 import { dishes, restaurants } from './schema.js';
+
+const seedCurrentDir = dirname(fileURLToPath(import.meta.url));
+loadDotenv({ path: resolve(seedCurrentDir, '../../../.env') });
+loadDotenv();
 
 /**
  * Lightweight RFC-4180 CSV parser supporting quoted fields and escaped quotes.
