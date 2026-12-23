@@ -34,6 +34,16 @@ export function Navbar() {
           {hasToken ? (
             <>
               <Link
+                href="/chat"
+                className={
+                  pathname === '/chat'
+                    ? 'text-brand-600'
+                    : 'text-stone-600 hover:text-stone-900'
+                }
+              >
+                Chat
+              </Link>
+              <Link
                 href="/profile"
                 className={
                   pathname === '/profile'

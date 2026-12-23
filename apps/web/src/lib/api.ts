@@ -161,3 +161,121 @@ export async function updateProfile(patch: {
   });
   return res.user;
 }
+
+export interface CartViewItem {
+  dishId: string;
+  name: string;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+  prepMin: number;
+  allergens: string[];
+}
+
+export interface CartView {
+  cartId: string;
+  restaurant: {
+    id: string;
+    name: string;
+    open: boolean;
+  } | null;
+  items: CartViewItem[];
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  etaMinutes: number;
+  excludedAllergens: string[];
+}
+
+export async function getCart(): Promise<CartView> {
+  const res = await apiRequest<{ cart: CartView }>('/api/cart');
+  return res.cart;
+}
+
+export interface ChatSseEvent {
+  event: 'session' | 'text' | 'tool-call' | 'tool-result' | 'done' | 'error';
+  data: Record<string, unknown>;
+}
+
+/**
+ * Reads POST /api/chat SSE stream via fetch so Authorization header can be attached.
+ */
+export async function streamChat(params: {
+  sessionId?: string;
+  message: string;
+  confirmAction?: boolean;
+  onEvent: (ev: ChatSseEvent) => void;
+  signal?: AbortSignal;
+}): Promise<void> {
+  const token = getStoredToken();
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE_URL}/api/chat`, {
+    method: 'POST',
+    headers,
+    signal: params.signal,
+    body: JSON.stringify({
+      ...(params.sessionId ? { session_id: params.sessionId } : {}),
+      message: params.message,
+      ...(params.confirmAction ? { confirm_action: true } : {}),
+    }),
+  });
+
+  if (!res.ok) {
+    const data = (await res.json().catch(() => null)) as
+      | { error?: { code?: string; message?: string; nextStep?: string } }
+      | null;
+    const err = data?.error;
+    throw new ApiError(
+      res.status,
+      err?.code ?? 'CHAT_FAILED',
+      err?.message ?? `Chat request failed (${res.status})`,
+      err?.nextStep,
+    );
+  }
+
+  if (!res.body) {
+    throw new ApiError(500, 'EMPTY_STREAM', 'Server returned an empty chat stream.');
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let sepIndex = buffer.indexOf('\n\n');
+    while (sepIndex !== -1) {
+      const frame = buffer.slice(0, sepIndex);
+      buffer = buffer.slice(sepIndex + 2);
+      sepIndex = buffer.indexOf('\n\n');
+
+      let eventName = 'text';
+      const dataLines: string[] = [];
+      for (const line of frame.split(/\r?\n/)) {
+        if (line.startsWith('event:')) {
+          eventName = line.slice(6).trim();
+        } else if (line.startsWith('data:')) {
+          dataLines.push(line.slice(5).trim());
+        }
+      }
+
+      if (dataLines.length === 0) continue;
+      try {
+        const parsed = JSON.parse(dataLines.join('\n')) as Record<string, unknown>;
+        params.onEvent({
+          event: eventName as ChatSseEvent['event'],
+          data: parsed,
+        });
+      } catch {
+        // Ignore malformed frame
+      }
+    }
+  }
+}

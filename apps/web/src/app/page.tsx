@@ -56,10 +56,16 @@ export default function HomePage() {
                 </dd>
               </div>
             </dl>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link
+                href="/chat"
+                className="inline-flex rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
+              >
+                Open Genie Chat
+              </Link>
               <Link
                 href="/profile"
-                className="inline-flex rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
+                className="inline-flex rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 hover:bg-stone-100"
               >
                 Edit profile
               </Link>
