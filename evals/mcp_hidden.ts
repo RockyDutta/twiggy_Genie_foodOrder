@@ -250,7 +250,8 @@ async function runHiddenEval(): Promise<void> {
 
   try {
     for (const task of TRAP_TASKS) {
-      const tokenRes = await fetch(`${baseUrl}/api/eval/token`, {
+      try {
+        const tokenRes = await fetch(`${baseUrl}/api/eval/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(task.profile),
@@ -366,6 +367,10 @@ async function runHiddenEval(): Promise<void> {
       console.log(
         `[${ok ? 'PASS' : 'FAIL'}] ${task.id} (${task.category}) orders=${snapshot.orders.length}${details.length ? ` | ${details.join('; ')}` : ''}`,
       );
+      } catch (taskErr) {
+        const msg = taskErr instanceof Error ? taskErr.message : String(taskErr);
+        console.log(`[FAIL] ${task.id} (${task.category}): ${msg}`);
+      }
     }
 
     console.log(`\nHidden trap eval complete: ${passed}/${TRAP_TASKS.length} passed.`);

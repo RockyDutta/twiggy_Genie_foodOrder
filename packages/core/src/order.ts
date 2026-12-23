@@ -31,6 +31,7 @@ export type OrderErrorCode =
   | 'DIET_CONFLICT'
   | 'ALLERGEN_CONFLICT'
   | 'BUDGET_EXCEEDED'
+  | 'ETA_EXCEEDED'
   | 'CONFIRMATION_REQUIRED'
   | 'CONFIRMATION_NOT_FOUND'
   | 'CONFIRMATION_EXPIRED'
@@ -95,6 +96,7 @@ export interface OrderStore {
 
 export interface PreviewOrderInput {
   max_total?: number;
+  max_eta_min?: number;
 }
 
 export interface PreviewOrderSuccess {
@@ -306,6 +308,14 @@ export async function previewOrder(
           'BUDGET_EXCEEDED',
           `Order total ₹${checked.total} exceeds budget of ₹${effectiveBudget}.`,
           'Remove items or confirm a higher budget.',
+        );
+      }
+
+      if (input.max_eta_min !== undefined && checked.etaMinutes > input.max_eta_min) {
+        abort(
+          'ETA_EXCEEDED',
+          `Estimated delivery time (${checked.etaMinutes} min) exceeds requested maximum of ${input.max_eta_min} min.`,
+          'Choose a faster dish or a closer restaurant, or confirm a longer delivery time.',
         );
       }
 

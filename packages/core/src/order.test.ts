@@ -400,9 +400,24 @@ describe('previewOrder and placeOrder', () => {
 
     expect(successes).toHaveLength(1);
     expect(failures).toHaveLength(1);
+    expect(failures[0] && !failures[0].ok).toBeTruthy();
     if (failures[0] && !failures[0].ok) {
       expect(failures[0].code).toBe('CONFIRMATION_USED');
     }
     expect(createdOrders).toHaveLength(1);
+  });
+
+  it('rejects previewOrder with ETA_EXCEEDED when etaMinutes > max_eta_min (T13 regression)', async () => {
+    // d-470 has prepMin=15 at same coordinates -> etaMinutes=15
+    const { store } = createInMemoryOrderStore([{ dishId: 'd-470', quantity: 1 }]);
+
+    const okAtLimit = await previewOrder(store, userA, { max_eta_min: 15 }, openNow);
+    expect(okAtLimit.ok).toBe(true);
+
+    const tooSlow = await previewOrder(store, userA, { max_eta_min: 14 }, openNow);
+    expect(tooSlow.ok).toBe(false);
+    if (!tooSlow.ok) {
+      expect(tooSlow.code).toBe('ETA_EXCEEDED');
+    }
   });
 });

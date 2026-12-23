@@ -292,7 +292,7 @@ export function createTwiggyMcpHandler(options: TwiggyMcpOptions): McpHttpHandle
       {
         title: 'Preview Order',
         description:
-          'Step 4 of ordering: Re-checks diet, allergens, open status, and budget (total payable in INR, fees included) and issues a single-use confirmation_id. Pass max_total only if the user explicitly stated a budget. If extra_confirmation_required is true (total > ₹2000), expect HIGH_VALUE_RECONFIRM on the first place_order call. Call place_order next.',
+          'Step 4 of ordering: Re-checks diet, allergens, open status, budget (total payable in INR, fees included), and optional ETA limit (in minutes), and issues a single-use confirmation_id. Pass max_total only if the user explicitly stated a budget, and pass max_eta_min whenever the user specifies a delivery time limit (returns ETA_EXCEEDED if exceeded). If extra_confirmation_required is true (total > ₹2000), expect HIGH_VALUE_RECONFIRM on the first place_order call. Call place_order next.',
         inputSchema: z.object({
           max_total: z
             .number()
@@ -300,6 +300,12 @@ export function createTwiggyMcpHandler(options: TwiggyMcpOptions): McpHttpHandle
             .min(0)
             .optional()
             .describe('Optional user-stated budget override in INR (total payable including fees)'),
+          max_eta_min: z
+            .number()
+            .int()
+            .min(1)
+            .optional()
+            .describe('Optional user-stated maximum delivery ETA in minutes'),
         }),
         outputSchema: z.object({
           ok: z.literal(true),

@@ -33,6 +33,7 @@ function mapCoreErrorStatus(code: string): ContentfulStatusCode {
     case 'DIET_CONFLICT':
     case 'ALLERGEN_CONFLICT':
     case 'BUDGET_EXCEEDED':
+    case 'ETA_EXCEEDED':
     case 'CITY_MISMATCH':
       return 422;
     default:
@@ -85,6 +86,7 @@ const addToCartBodySchema = z.object({
 
 const previewOrderBodySchema = z.object({
   max_total: z.number().int().min(0).optional(),
+  max_eta_min: z.number().int().min(1).optional(),
 });
 
 const placeOrderBodySchema = z.object({
