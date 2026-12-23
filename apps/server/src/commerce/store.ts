@@ -26,7 +26,7 @@ import {
   orders,
   restaurants,
 } from '@twiggy/db';
-import { and, desc, eq, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 
 export interface CommerceStore extends CartStore, OrderStore, LifecycleStore {
   withTransaction<T>(fn: (tx: CartTx & OrderTx & LifecycleTx) => Promise<T>): Promise<T>;
@@ -148,7 +148,7 @@ export function createDrizzleCommerceStore(db: Database): CommerceStore {
               eq(confirmations.id, id),
               eq(confirmations.userId, userId),
               isNull(confirmations.usedAt),
-              sql`${confirmations.expiresAt} > ${now}`,
+              gt(confirmations.expiresAt, now),
             ),
           )
           .returning({ id: confirmations.id });

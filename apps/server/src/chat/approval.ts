@@ -29,6 +29,15 @@ function tryExtractPayload(output: unknown): Record<string, unknown> | null {
   }
   if (typeof output === 'object') {
     const obj = output as Record<string, unknown>;
+    if (obj.structuredContent && typeof obj.structuredContent === 'object') {
+      return obj.structuredContent as Record<string, unknown>;
+    }
+    if (obj.value !== undefined) {
+      return tryExtractPayload(obj.value);
+    }
+    if (obj.result !== undefined) {
+      return tryExtractPayload(obj.result);
+    }
     if (Array.isArray(obj.content)) {
       const first = obj.content[0] as { text?: unknown } | undefined;
       if (first && typeof first.text === 'string') {

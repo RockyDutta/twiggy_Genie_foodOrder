@@ -227,7 +227,7 @@ export function judgeFromSnapshot(
 async function runHiddenEval(): Promise<void> {
   const baseUrl = (process.env.BASE_URL ?? 'http://localhost:3001').replace(/\/$/, '');
   const databaseUrl = process.env.DATABASE_URL;
-  const modelName = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+  const modelName = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
 
   if (!databaseUrl) {
     throw new Error('DATABASE_URL is required to judge hidden tasks from database state.');

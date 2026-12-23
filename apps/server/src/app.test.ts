@@ -21,7 +21,7 @@ describe('loadEnv', () => {
     expect(env.NODE_ENV).toBe('development');
     expect(env.PORT).toBe(3001);
     expect(env.CORS_ORIGIN).toBe('http://localhost:3000');
-    expect(env.GEMINI_MODEL).toBe('gemini-2.5-flash');
+    expect(env.GEMINI_MODEL).toBe('gemini-3.5-flash-lite');
   });
 
   it('throws on invalid PORT', () => {

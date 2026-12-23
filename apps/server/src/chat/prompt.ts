@@ -7,12 +7,21 @@ import type { AuthUser } from '../auth/store.js';
 export function buildGenieSystemPrompt(
   user: Pick<AuthUser, 'city' | 'diet' | 'allergens' | 'defaultBudget'>,
   sessionRestrictions: readonly string[] = [],
+  approvalState?: {
+    approved: boolean;
+    priorConfirmationIds: readonly string[];
+  },
 ): string {
   const combinedAllergens = Array.from(
     new Set([...user.allergens, ...sessionRestrictions].filter(Boolean)),
   );
 
-  return [
+  const latestConfirmationId =
+    approvalState && approvalState.priorConfirmationIds.length > 0
+      ? approvalState.priorConfirmationIds[approvalState.priorConfirmationIds.length - 1]
+      : undefined;
+
+  const lines = [
     'You are Genie, Twiggy’s food-ordering assistant.',
     '',
     '## User profile (do not re-ask these facts)',
@@ -46,5 +55,15 @@ export function buildGenieSystemPrompt(
     '4. No results',
     '   Tool returns: {"restaurants": []}',
     '   Assistant: Explain that no safe dishes matched all constraints and suggest relaxing one non-safety filter (budget, spice, or ETA)—never diet or allergens.',
-  ].join('\n');
+  ];
+
+  if (approvalState?.approved && latestConfirmationId) {
+    lines.push(
+      '',
+      '## Pending order confirmation',
+      `The user has explicitly approved placing the previewed order. Call place_order immediately with confirmation_id="${latestConfirmationId}". Do NOT call search_restaurants, add_to_cart, or preview_order again.`,
+    );
+  }
+
+  return lines.join('\n');
 }

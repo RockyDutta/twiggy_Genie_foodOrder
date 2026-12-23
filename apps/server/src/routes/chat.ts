@@ -66,7 +66,7 @@ function formatSse(event: string, data: unknown): Uint8Array {
  */
 export function createChatRouter(options: ChatRouterOptions): Hono<{ Variables: AppVariables }> {
   const router = new Hono<{ Variables: AppVariables }>();
-  const modelName = options.geminiModel ?? process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+  const modelName = options.geminiModel ?? process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
   const maxSteps = options.maxSteps ?? 10;
 
   const makeMcpClient =
@@ -165,7 +165,10 @@ export function createChatRouter(options: ChatRouterOptions): Hono<{ Variables: 
 
           const result = runStreamText({
             modelName,
-            system: buildGenieSystemPrompt(user, session.sessionRestrictions),
+            system: buildGenieSystemPrompt(user, session.sessionRestrictions, {
+              approved,
+              priorConfirmationIds: Array.from(priorConfirmationIds),
+            }),
             messages,
             tools,
             maxSteps,
