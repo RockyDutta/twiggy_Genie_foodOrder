@@ -226,9 +226,9 @@ Note on the remaining failure: Intent #5 (`"order 10 paneer biryanis for the off
 | G1 | Streaming replies with readable tool trace | Implemented & tested |
 | G2 | Preference memory ("your usual") | Implemented & tested |
 | G3 | Live order tracking in chat (SSE) | Implemented & tested |
-| Bonus | Hinglish & Voice (Web Speech API) | Implemented & tested |
+| Bonus | Hinglish, Voice (Web Speech API) & Time-of-day suggestions (IST) | Implemented & tested |
 
-*(Group orders and time/weather suggestions are not implemented.)*
+*(Group orders and weather-based suggestions are not implemented.)*
 
 ## Web Deployment (Render Static Site)
 
