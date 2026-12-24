@@ -1,4 +1,4 @@
-import type { UsualOrder } from '@twiggy/core';
+import { getTimeOfDaySuggestions, type UsualOrder } from '@twiggy/core';
 import type { AuthUser } from '../auth/store.js';
 
 /**
@@ -13,10 +13,12 @@ export function buildGenieSystemPrompt(
     priorConfirmationIds: readonly string[];
   },
   usualOrders: readonly UsualOrder[] = [],
+  now: Date = new Date(),
 ): string {
   const combinedAllergens = Array.from(
     new Set([...user.allergens, ...sessionRestrictions].filter(Boolean)),
   );
+  const mealSuggestion = getTimeOfDaySuggestions(now);
 
   const latestConfirmationId =
     approvalState && approvalState.priorConfirmationIds.length > 0
@@ -31,6 +33,7 @@ export function buildGenieSystemPrompt(
     `- diet: ${user.diet}`,
     `- allergens: ${combinedAllergens.length > 0 ? combinedAllergens.join(', ') : 'none'}`,
     `- default_budget: ${user.defaultBudget != null ? `₹${user.defaultBudget}` : 'not set'}`,
+    `- current_meal_period_ist: ${mealSuggestion.label} (${mealSuggestion.istHour}:00 IST) — ${mealSuggestion.summary}`,
     '',
     '## Behaviour rules',
     '- Use only the provided MCP tools. All safety rules are enforced by the server.',

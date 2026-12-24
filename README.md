@@ -135,6 +135,42 @@ npx @modelcontextprotocol/inspector
    - **URL:** `$BASE_URL/mcp`
    - **Headers:** `Authorization: Bearer <TOKEN>`
 
+**Cursor** (`~/.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://<your-render-api-url>/mcp",
+      "headers": {
+        "Authorization": "Bearer <TOKEN>"
+      }
+    }
+  }
+}
+```
+
+**Claude Desktop** (via `mcp-remote` bridge in `claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://<your-render-api-url>/mcp",
+        "--header",
+        "Authorization: Bearer <TOKEN>"
+      ]
+    }
+  }
+}
+```
+
+**External client approval limit:** For external MCP clients, the server cannot see what the human typed in that client. It enforces `preview_order`, confirmation expiry, single-use atomic claiming, cart-hash integrity, and the second `HIGH_VALUE_RECONFIRM` step above ₹2,000.
+
 ### MCP Tools (Exact 8 Tools)
 
 | Tool | Purpose | Key Server Guardrails |
@@ -155,7 +191,10 @@ npx @modelcontextprotocol/inspector
 Measured against `data/intents.json` (saved in `evals/results.json` and `evals/REPORT.md`). Supports `--limit`, `--only`, and `--resume` with exponential rate-limit backoff. No expected outcomes were edited and no intents were hard-coded.
 
 - **Pre-fix baseline:** 34 / 40 passed (85.0%), 6 failed, 0 errors (avg latency 13,635 ms, 795,475 tokens)
-- **Post-fix final (`evals/results.json`):** **39 / 40 passed (97.5%)**, 1 failed, 0 errors (avg latency 13,904 ms, 807,909 tokens)
+- **Post-fix final (`evals/results.json`):** **39 / 40 passed (97.5%)**, 1 failed, 0 errors
+- **Average tool calls per intent:** `2.60`
+- **Latency (avg / p50 / p95):** `13,904 ms` / `13,517 ms` / `28,150 ms`
+- **Tokens & cost method:** `803,531` input + `4,378` output = `807,909` total tokens on `gemini-3.5-flash-lite` (run on Google AI Studio free tier, `$0.00` billed; exact input/output counts are saved in `evals/results.json` for pricing under any paid tier)
 
 | Check | Passed | Failed | Pass Rate |
 | --- | ---: | ---: | ---: |

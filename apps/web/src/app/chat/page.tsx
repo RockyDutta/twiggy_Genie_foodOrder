@@ -19,6 +19,54 @@ interface ChatBubble {
   orderId?: string;
 }
 
+function getClientMealSuggestions(): { label: string; prompts: string[] } {
+  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  const h = ist.getUTCHours();
+  if (h >= 5 && h < 11) {
+    return {
+      label: 'Breakfast ideas',
+      prompts: [
+        'Find a light breakfast under 250',
+        'Order a mild dosa arriving in 25 minutes',
+      ],
+    };
+  }
+  if (h >= 11 && h < 16) {
+    return {
+      label: 'Lunch ideas',
+      prompts: [
+        'Find a filling lunch under 350',
+        'Order something spicy for lunch in 30 minutes',
+      ],
+    };
+  }
+  if (h >= 16 && h < 19) {
+    return {
+      label: 'Evening snack ideas',
+      prompts: [
+        'Show quick evening snacks under 200',
+        'Find something crispy arriving in 20 minutes',
+      ],
+    };
+  }
+  if (h >= 19 && h < 23) {
+    return {
+      label: 'Dinner ideas',
+      prompts: [
+        'Find a comforting dinner under 400',
+        'Order a spicy dinner arriving in 35 minutes',
+      ],
+    };
+  }
+  return {
+    label: 'Late-night ideas',
+    prompts: [
+      'Show open late-night options under 300',
+      'What restaurants are still open right now?',
+    ],
+  };
+}
+
 function tryParseToolOutput(raw: unknown): Record<string, unknown> | null {
   if (!raw) return null;
   if (typeof raw === 'string') {
@@ -322,11 +370,26 @@ export default function ChatPage() {
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          {messages.length === 0 && (
-            <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50 p-6 text-center text-sm text-stone-500">
-              Try: &ldquo;Order something spicy under ₹300 that arrives in 30 minutes&rdquo;
-            </div>
-          )}
+          {messages.length === 0 && (() => {
+            const suggestions = getClientMealSuggestions();
+            return (
+              <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50 p-6 text-center text-sm text-stone-500">
+                <p className="mb-3 font-medium text-stone-700">{suggestions.label}</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {suggestions.prompts.map((promptText) => (
+                    <button
+                      key={promptText}
+                      type="button"
+                      onClick={() => setInput(promptText)}
+                      className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs text-stone-700 transition hover:border-brand-500 hover:text-brand-600"
+                    >
+                      {promptText}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
 
           {messages.map((msg) => (
             <div

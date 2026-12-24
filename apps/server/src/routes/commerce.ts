@@ -3,6 +3,7 @@ import {
   cancelOrder,
   deriveUsualOrders,
   getMenu,
+  getTimeOfDaySuggestions,
   previewOrder,
   placeOrder,
   searchRestaurants,
@@ -290,6 +291,10 @@ export function createCommerceRouter(
     }
 
     return c.json({ usualOrders: enriched });
+  });
+
+  router.get('/api/suggestions/time-of-day', (c) => {
+    return c.json(getTimeOfDaySuggestions(nowFn()));
   });
 
   router.get('/api/orders/:id', async (c) => {

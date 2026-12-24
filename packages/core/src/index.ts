@@ -6,3 +6,4 @@ export * from './cart.js';
 export * from './order.js';
 export * from './lifecycle.js';
 export * from './preferences.js';
+export * from './suggestions.js';
