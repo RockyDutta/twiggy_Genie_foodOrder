@@ -125,6 +125,8 @@ export function wrapToolsWithApprovalGate(
 
       const confId = args?.confirmation_id?.trim();
       if (!confId || !ctx.priorConfirmationIds.has(confId)) {
+        const priorIds = Array.from(ctx.priorConfirmationIds);
+        const latestPriorId = priorIds.length > 0 ? priorIds[priorIds.length - 1] : undefined;
         return {
           isError: true,
           content: [
@@ -135,8 +137,9 @@ export function wrapToolsWithApprovalGate(
                 code: 'CONFIRMATION_FROM_PRIOR_TURN_REQUIRED',
                 message:
                   'Cannot place an order using a confirmation_id that was not shown and approved from an earlier turn.',
-                nextStep:
-                  'Show the order preview (or high-value re-confirmation) and wait for the user to approve in the next message.',
+                nextStep: latestPriorId
+                  ? `The user already approved the prior preview. Do NOT call preview_order again; call place_order with confirmation_id="${latestPriorId}".`
+                  : 'Show the order preview (or high-value re-confirmation) and wait for the user to approve in the next message.',
               }),
             },
           ],

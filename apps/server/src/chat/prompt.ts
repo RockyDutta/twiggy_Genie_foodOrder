@@ -88,8 +88,10 @@ export function buildGenieSystemPrompt(
   if (approvalState?.approved && latestConfirmationId) {
     lines.push(
       '',
-      '## Pending order confirmation',
-      `The user has explicitly approved placing the previewed order. Call place_order immediately with confirmation_id="${latestConfirmationId}". Do NOT call search_restaurants, add_to_cart, or preview_order again.`,
+      '## Pending order confirmation (HIGHEST PRIORITY — English or Hinglish)',
+      `The user has explicitly approved placing the previewed order (via "yes", "haan", or clicking Confirm Order).`,
+      `Call place_order immediately with confirmation_id="${latestConfirmationId}".`,
+      'Do NOT call preview_order, search_restaurants, view_cart, or add_to_cart again in this turn.',
     );
   }
 

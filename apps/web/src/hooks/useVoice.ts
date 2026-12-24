@@ -52,6 +52,19 @@ function stripMarkdownForSpeech(text: string): string {
     .trim();
 }
 
+function detectSpeechLang(text: string, fallbackLang: string): string {
+  if (/[\u0900-\u097F]/.test(text)) {
+    return 'hi-IN';
+  }
+  const hinglishHits = text.match(
+    /\b(hai|hain|kar|karoon|karo|kya|mein|aapka|aapke|taiyar|ke andar|nahi|nahin|bina|haan|chahiye|diya|hoon|doon)\b/gi,
+  );
+  if (hinglishHits && hinglishHits.length >= 2) {
+    return 'hi-IN';
+  }
+  return fallbackLang;
+}
+
 export interface UseVoiceOptions {
   onTranscript: (transcript: string) => void;
   lang?: string;
@@ -111,7 +124,15 @@ export function useVoice({ onTranscript, lang = 'en-IN' }: UseVoiceOptions): Use
       if (!cleaned) return;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(cleaned);
-      utterance.lang = lang;
+      const targetLang = detectSpeechLang(cleaned, lang);
+      utterance.lang = targetLang;
+      const voices = window.speechSynthesis.getVoices?.() ?? [];
+      const matchingVoice = voices.find((v) =>
+        v.lang.toLowerCase().startsWith(targetLang.split('-')[0]!.toLowerCase()),
+      );
+      if (matchingVoice) {
+        utterance.voice = matchingVoice;
+      }
       window.speechSynthesis.speak(utterance);
     },
     [lang, muted, ttsSupported],
