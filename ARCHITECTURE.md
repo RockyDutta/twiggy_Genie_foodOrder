@@ -25,12 +25,12 @@ flowchart LR
 - **`apps/web`**: Next.js 15 static export (`output: 'export'`) with Tailwind CSS. Pages: `/`, `/signup`, `/login`, `/profile`, `/chat`. Uses `fetch` with `Authorization: Bearer <token>` for REST, chat SSE streaming, and live order-tracking SSE. Includes free browser Web Speech API voice input/output (`hooks/useVoice.ts`).
 - **`apps/server`**: Hono HTTP server hosting:
   - Auth & profile routes (`/api/auth/signup`, `/api/auth/login`, `GET`/`PATCH /api/profile`)
-  - Commerce routes (restaurants, menus, cart, preview/place/track/cancel orders, `GET /api/orders/:id/stream`, `GET /api/preferences/usual`)
+  - Commerce routes (restaurants, menus, cart, preview/place/track/cancel orders, `GET /api/orders/:id/stream`, `GET /api/preferences/usual`, `GET /api/suggestions/time-of-day`)
   - Eval token route (`POST /api/eval/token`)
   - Streaming chat route (`POST /api/chat`) connecting to `/mcp` via `@ai-sdk/mcp`
   - Remote MCP server (`/mcp`) via `@modelcontextprotocol/server` Streamable HTTP with exactly 8 typed tools
   - Background DB-backed order status simulator (`ORDER_STEP_SECONDS`)
-- **`packages/core`**: Pure, testable domain logic with zero HTTP/DB side effects (safety checks, opening hours in IST, ETA calculation, catalog search/menu, cart transactions, order preview/place, lifecycle transitions, preference derivation/re-validation).
+- **`packages/core`**: Pure, testable domain logic with zero HTTP/DB side effects (safety checks, opening hours in IST, ETA calculation, catalog search/menu, cart transactions, order preview/place, lifecycle transitions, preference derivation/re-validation, IST time-of-day meal suggestions).
 - **`packages/db`**: Drizzle ORM schema, SQL migration (`0000_burly_surge.sql`), Postgres client (`prepare: false`, SSL for remote Supabase Session pooler), dataset mapper (`map.ts`), and idempotent JSON/CSV seed script (`seed.ts`).
 - **`evals`**: Standalone evaluation harnesses (`evals/run.ts` for the 40 intents, `evals/mcp_hidden.ts` for the 15 live MCP trap tasks, `evals/hinglish.ts` for Hinglish cases) and unit tests.
 
