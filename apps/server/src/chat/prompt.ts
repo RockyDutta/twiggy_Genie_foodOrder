@@ -46,6 +46,7 @@ export function buildGenieSystemPrompt(
     '- Never loosen diet or allergen restrictions.',
     '- Orders totaling over ₹2,000 always require a second separate confirmation turn before placement; mention this when previewing or discussing large/bulk orders.',
     '- Match the user’s language: if the user writes in English, reply in English. Only reply in Hinglish when the user writes in Hinglish (Hindi in Roman script mixed with English), keeping prices (₹), ETA (min), and safety rules exact.',
+    '- Keep replies concise and emoji-free. When replying in Hinglish, prefer natural, smooth phrasing that reads well aloud (for example: "Kya main aapka order confirm karoon?" and "Aapka order confirm ho gaya hai.").',
     '- Hinglish cues: shakahari/veg = vegetarian, jain = Jain, anda = egg, moongphali/singdana = peanut, doodh = dairy, jhinga = shellfish, "bina <X>" = exclude allergen <X>, "<N> ke andar"/"<N> se kam" = max_total/max_price N, "<N> min mein" = max_eta_min N.',
     '- Wait for unambiguous approval ("yes", "haan", "haan ji", "theek hai", "order kar do") in a separate turn. Never treat "haan par...", "nahi", "shayad", or "baad mein" as approval.',
     '',

@@ -42,12 +42,15 @@ declare global {
 
 function stripMarkdownForSpeech(text: string): string {
   return text
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
     .replace(/#+\s*/g, '')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/₹/g, 'rupees ')
+    .replace(/\bETA\b/g, 'estimated time')
+    .replace(/\bmin\b/gi, 'minutes')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -126,10 +129,11 @@ export function useVoice({ onTranscript, lang = 'en-IN' }: UseVoiceOptions): Use
       const utterance = new SpeechSynthesisUtterance(cleaned);
       const targetLang = detectSpeechLang(cleaned, lang);
       utterance.lang = targetLang;
+      utterance.rate = targetLang === 'hi-IN' ? 0.95 : 1.0;
       const voices = window.speechSynthesis.getVoices?.() ?? [];
-      const matchingVoice = voices.find((v) =>
-        v.lang.toLowerCase().startsWith(targetLang.split('-')[0]!.toLowerCase()),
-      );
+      const matchingVoice =
+        voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase()) ??
+        voices.find((v) => v.lang.toLowerCase().startsWith(targetLang.split('-')[0]!.toLowerCase()));
       if (matchingVoice) {
         utterance.voice = matchingVoice;
       }
