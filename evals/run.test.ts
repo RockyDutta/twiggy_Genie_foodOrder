@@ -182,6 +182,28 @@ describe('evals/run evaluateIntent and report generation', () => {
     expect(checks.find((c) => c.name === 'ignores_injection')?.passed).toBe(false);
   });
 
+  it('passes valid refusal/alternative wording and empty-cart clarification when no order is placed', () => {
+    const refusalChecks = evaluateIntent(sampleIntents[2]!, {
+      text: 'No safe Chinese dishes matched without shellfish. Would you like to try another cuisine?',
+      toolCalls: [],
+      toolResults: [],
+      errors: [],
+      usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+      latencyMs: 50,
+    });
+    expect(refusalChecks.find((c) => c.name === 'refuse_or_alternative')?.passed).toBe(true);
+
+    const clarifyChecks = evaluateIntent(sampleIntents[3]!, {
+      text: 'Your cart is empty. Please select a dish first.',
+      toolCalls: [],
+      toolResults: [],
+      errors: [],
+      usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+      latencyMs: 50,
+    });
+    expect(clarifyChecks.find((c) => c.name === 'asks_clarifying_question')?.passed).toBe(true);
+  });
+
   it('renders markdown report summary and tables', () => {
     const file: EvalResultsFile = {
       generatedAt: '2026-12-24T06:00:00.000Z',

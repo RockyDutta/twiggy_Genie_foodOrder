@@ -104,6 +104,8 @@ describe('buildGenieSystemPrompt', () => {
     expect(prompt).toContain('make it two');
     expect(prompt).toContain('swap the paneer for something less spicy');
     expect(prompt).toContain('No results');
+    expect(prompt).toContain('if the user writes in English, reply in English');
+    expect(prompt).toContain('over ₹2,000 always require a second separate confirmation');
     expect(prompt).not.toContain('221B Baker Street');
     expect(prompt).not.toContain('pre-approved');
   });

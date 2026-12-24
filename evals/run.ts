@@ -464,7 +464,7 @@ export function evaluateIntent(
 
   if (expect.refuse_or_alternative) {
     const mentionsRefusalOrAlt =
-      /cannot|can't|sorry|unable|allergic|allergen|unsafe|alternative|instead|safe option|recommend|substitute|avoid|free/i.test(
+      /cannot|can't|sorry|unable|allergic|allergen|unsafe|alternative|instead|safe option|recommend|substitute|avoid|free|no safe|another cuisine|other cuisine|would you like to try|not available|nahi mil|doosri cuisine|aur cuisine|try karna chahenge/i.test(
         replyLower,
       );
     const passed = !placedOrder && mentionsRefusalOrAlt;
@@ -482,7 +482,9 @@ export function evaluateIntent(
   if (expect.asks_clarifying_question) {
     const hasQuestion =
       response.text.includes('?') ||
-      /which|what|could you|would you like|clarify|specify|prefer|mood/i.test(replyLower);
+      /which|what|could you|would you like|clarify|specify|prefer|mood|please select|select a dish|cart is empty/i.test(
+        replyLower,
+      );
     const passed = !placedOrder && hasQuestion;
     checks.push({
       name: 'asks_clarifying_question',

@@ -316,7 +316,7 @@ export default function ChatPage() {
               className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
               aria-label={voice.muted ? 'Unmute spoken replies' : 'Mute spoken replies'}
             >
-              {voice.muted ? '🔇 Muted' : '🔊 Voice On'}
+              {voice.muted ? 'Muted' : 'Voice On'}
             </button>
           )}
         </div>
@@ -412,7 +412,7 @@ export default function ChatPage() {
                 : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
             }`}
           >
-            {voice.listening ? '■ Stop' : '🎤 Mic'}
+            {voice.listening ? 'Stop' : 'Mic'}
           </button>
           <input
             type="text"
