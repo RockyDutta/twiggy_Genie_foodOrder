@@ -6,6 +6,7 @@ import { CartPanel } from '@/components/CartPanel';
 import { OrderTracker } from '@/components/OrderTracker';
 import { PreviewCard, type OrderPreviewData } from '@/components/PreviewCard';
 import { ToolTrace, type ToolTraceItem } from '@/components/ToolTrace';
+import { useVoice } from '@/hooks/useVoice';
 import { ApiError, getCart, getStoredToken, streamChat, type CartView } from '@/lib/api';
 
 interface ChatBubble {
@@ -64,6 +65,13 @@ export default function ChatPage() {
   const lastPreviewRef = useRef<OrderPreviewData | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
+  const handleVoiceTranscript = useCallback((transcript: string) => {
+    // Always place transcript into the visible input box before sending (same approval gate)
+    setInput(transcript);
+  }, []);
+
+  const voice = useVoice({ onTranscript: handleVoiceTranscript, lang: 'en-IN' });
+
   const refreshCart = useCallback(async () => {
     if (!getStoredToken()) return;
     setCartLoading(true);
@@ -117,6 +125,7 @@ export default function ChatPage() {
       setInput('');
 
       let shouldRefreshCart = false;
+      let assistantReplyText = '';
 
       try {
         await streamChat({
@@ -131,6 +140,7 @@ export default function ChatPage() {
 
             if (ev.event === 'text' && typeof ev.data.delta === 'string') {
               const delta = ev.data.delta;
+              assistantReplyText += delta;
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantBubbleId ? { ...m, content: m.content + delta } : m,
@@ -242,6 +252,9 @@ export default function ChatPage() {
         if (shouldRefreshCart) {
           await refreshCart();
         }
+        if (assistantReplyText) {
+          voice.speak(assistantReplyText);
+        }
       } catch (err) {
         if (err instanceof ApiError) {
           setError(err.message);
@@ -253,7 +266,7 @@ export default function ChatPage() {
         setSending(false);
       }
     },
-    [refreshCart, sessionId],
+    [refreshCart, sessionId, voice],
   );
 
   function handleSubmit(e: FormEvent) {
@@ -289,11 +302,23 @@ export default function ChatPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <section className="flex min-h-[70vh] flex-col rounded-2xl border border-stone-200 bg-white shadow-sm">
-        <div className="border-b border-stone-200 px-5 py-3">
-          <h1 className="text-lg font-bold text-stone-900">Genie Assistant</h1>
-          <p className="text-xs text-stone-500">
-            Every tool call is visible and every safety rule is enforced on the server.
-          </p>
+        <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3">
+          <div>
+            <h1 className="text-lg font-bold text-stone-900">Genie Assistant</h1>
+            <p className="text-xs text-stone-500">
+              Every tool call is visible and every safety rule is enforced on the server.
+            </p>
+          </div>
+          {voice.ttsSupported && (
+            <button
+              type="button"
+              onClick={voice.toggleMute}
+              className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
+              aria-label={voice.muted ? 'Unmute spoken replies' : 'Mute spoken replies'}
+            >
+              {voice.muted ? '🔇 Muted' : '🔊 Voice On'}
+            </button>
+          )}
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
@@ -349,7 +374,46 @@ export default function ChatPage() {
           </div>
         )}
 
+        {voice.voiceError && (
+          <div className="mx-5 mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            {voice.voiceError}
+          </div>
+        )}
+
+        {!voice.sttSupported && (
+          <div className="mx-5 mb-2 text-xs text-stone-400">
+            Voice input isn&apos;t supported in this browser; please type your message.
+          </div>
+        )}
+
+        {voice.listening && (
+          <div className="mx-5 mb-2 flex items-center gap-2 text-xs font-medium text-red-600">
+            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-red-600" />
+            Listening… review the transcript below before sending.
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="flex gap-2 border-t border-stone-200 p-4">
+          <button
+            type="button"
+            disabled={!voice.sttSupported || sending}
+            onClick={() => (voice.listening ? voice.stopListening() : voice.startListening())}
+            title={
+              !voice.sttSupported
+                ? 'Voice input unsupported in this browser'
+                : voice.listening
+                  ? 'Stop listening'
+                  : 'Speak your message'
+            }
+            aria-label={voice.listening ? 'Stop voice input' : 'Start voice input'}
+            className={`rounded-lg border px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
+              voice.listening
+                ? 'border-red-500 bg-red-50 text-red-600'
+                : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+            }`}
+          >
+            {voice.listening ? '■ Stop' : '🎤 Mic'}
+          </button>
           <input
             type="text"
             value={input}
