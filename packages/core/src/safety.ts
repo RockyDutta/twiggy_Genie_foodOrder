@@ -65,6 +65,26 @@ const ALLERGEN_SYNONYMS: Record<string, string> = {
   sesame: 'sesame',
   til: 'sesame',
   mustard: 'mustard',
+  // Hinglish / Hindi allergen synonyms
+  moongphali: 'peanut',
+  moongfali: 'peanut',
+  mungfali: 'peanut',
+  singdana: 'peanut',
+  doodh: 'dairy',
+  dudh: 'dairy',
+  anda: 'egg',
+  ande: 'egg',
+  andey: 'egg',
+  gehun: 'gluten',
+  gehu: 'gluten',
+  badam: 'almond',
+  kaju: 'cashew',
+  akhrot: 'walnut',
+  pista: 'pistachio',
+  machli: 'fish',
+  machhli: 'fish',
+  jhinga: 'shellfish',
+  jheenga: 'shellfish',
 };
 
 const CANONICAL_TO_TERMS: Record<string, string[]> = Object.entries(ALLERGEN_SYNONYMS).reduce<

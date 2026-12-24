@@ -14,7 +14,8 @@
     "test": "vitest run",
     "db:migrate": "npm run db:migrate --workspace=@twiggy/db",
     "db:seed": "npm run db:seed --workspace=@twiggy/db",
-    "eval:hidden": "tsx evals/mcp_hidden.ts"
+    "eval:hidden": "tsx evals/mcp_hidden.ts",
+    "eval:hinglish": "tsx evals/hinglish.ts"
   },
   "devDependencies": {
     "@ai-sdk/google": "^4.0.148",

@@ -1,10 +1,10 @@
 import type { ChatMessageRecord } from './store.js';
 
 const REJECT_QUALIFIER_PATTERN =
-  /\b(but|except|remove|add|change|swap|replace|wait|later|maybe|no|nope|not|cancel|stop|don't|dont|instead|without|also|make|hold|less|more|only|modify)\b/i;
+  /\b(but|except|remove|add|change|swap|replace|wait|later|maybe|no|nope|not|cancel|stop|don't|dont|instead|without|also|make|hold|less|more|only|modify|par|lekin|magar|nahi|nahin|mat|ruk|ruko|baad|shayad|dekhte|soch|sochta|sochti|hata|hatao|hatana|nikal|nikalo|badal|badlo|kam|zyada|bina|alag|sirf|aur)\b/i;
 
 const PURE_APPROVAL_PATTERN =
-  /^(yes|yep|yeah|yup|sure|ok|okay|confirm|confirmed|proceed|go ahead|place it|place order|confirm order|yes please|yes confirm|yes go ahead|do it|haan|ha)[!.,\s]*$/i;
+  /^(yes|yep|yeah|yup|sure|ok|okay|confirm|confirmed|proceed|go ahead|place it|place order|confirm order|yes please|yes confirm|yes go ahead|do it|haan|ha|han|haan\s*ji|hanji|theek\s+hai|thik\s+hai|kar\s+do|haan\s+kar\s+do|ok\s+kar\s+do|order\s+kar\s+do|place\s+kar\s+do|confirm\s+kar\s+do|pakka\s+confirm|pakka\s+kar\s+do)[!.,\s]*$/i;
 
 /**
  * Deterministically checks whether a user message is a clear, unqualified approval.

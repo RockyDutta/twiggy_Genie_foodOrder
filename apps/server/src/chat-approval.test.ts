@@ -109,6 +109,36 @@ describe('isApproval', () => {
       expect(isApproval(msg)).toBe(false);
     }
   });
+
+  it('accepts unambiguous Hinglish approvals and rejects qualified/ambiguous Hinglish', () => {
+    for (const msg of [
+      'haan',
+      'haan ji',
+      'hanji',
+      'theek hai',
+      'thik hai',
+      'order kar do',
+      'haan kar do',
+      'confirm kar do',
+      'pakka confirm',
+    ]) {
+      expect(isApproval(msg)).toBe(true);
+    }
+
+    for (const msg of [
+      'haan par naan hata do',
+      'haan lekin price kam karo',
+      'nahi',
+      'nahin abhi nahi',
+      'ruko baad mein',
+      'shayad',
+      'dekhte hain',
+      'theek hai par spicy kam',
+      'order mat karo',
+    ]) {
+      expect(isApproval(msg)).toBe(false);
+    }
+  });
 });
 
 describe('POST /api/chat approval gate', () => {
@@ -350,5 +380,78 @@ describe('POST /api/chat approval gate', () => {
     ).text();
     expect(mcpPlaceSpy).toHaveBeenCalledTimes(2);
     expect(t3).toContain('ord-hv-ok');
+  });
+
+  it('blocks Hinglish "haan par naan hata do" and allows separate-turn "haan kar do"', async () => {
+    const { authStore, chatStore } = createStores();
+    const mcpPlaceSpy = vi.fn(async () => ({ ok: true, order_id: 'ord-hinglish' }));
+    let turn = 0;
+
+    const app = createApp({
+      authStore,
+      chatStore,
+      chatOverrides: {
+        createMcpClientFn: async () => ({
+          tools: async () => ({ place_order: { execute: mcpPlaceSpy } }),
+          close: async () => undefined,
+        }),
+        streamTextFn: ({ tools }) => ({
+          fullStream: (async function* () {
+            turn++;
+            if (turn === 1) {
+              yield {
+                type: 'tool-result',
+                toolName: 'preview_order',
+                output: { ok: true, confirmation_id: 'conf-hi-1' },
+              };
+            } else {
+              const placeTool = tools.place_order as {
+                execute: (a: { confirmation_id: string }) => Promise<unknown>;
+              };
+              const res = await placeTool.execute({ confirmation_id: 'conf-hi-1' });
+              yield { type: 'tool-result', toolName: 'place_order', output: res };
+            }
+          })(),
+          usage: Promise.resolve({ totalTokens: 10 }),
+        }),
+      },
+    });
+
+    const signup = await app.request('/api/auth/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'hinglish@example.com', password: 'password123', city: 'Pune' }),
+    });
+    const { token } = (await signup.json()) as { token: string };
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+    const t1 = await (
+      await app.request('/api/chat', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ message: 'kuch veg 300 ke andar' }),
+      })
+    ).text();
+    const sessionId = extractSessionId(t1);
+
+    const t2 = await (
+      await app.request('/api/chat', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ session_id: sessionId, message: 'haan par naan hata do' }),
+      })
+    ).text();
+    expect(mcpPlaceSpy).toHaveBeenCalledTimes(0);
+    expect(t2).toContain('APPROVAL_REQUIRED');
+
+    const t3 = await (
+      await app.request('/api/chat', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ session_id: sessionId, message: 'haan kar do' }),
+      })
+    ).text();
+    expect(mcpPlaceSpy).toHaveBeenCalledTimes(1);
+    expect(t3).toContain('ord-hinglish');
   });
 });

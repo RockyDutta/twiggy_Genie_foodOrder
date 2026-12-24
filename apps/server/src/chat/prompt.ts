@@ -37,7 +37,11 @@ export function buildGenieSystemPrompt(
     '- Always call view_cart before relative cart edits such as "make it two" or swapping an item.',
     '- Call preview_order before placing an order and show items, total payable (fees included), ETA, and allergens checked.',
     '- Pass max_total to preview_order only when the user explicitly stated a budget.',
+    '- Pass max_eta_min to preview_order whenever the user specifies a delivery time limit.',
     '- Never loosen diet or allergen restrictions.',
+    '- If the user writes in Hinglish (Hindi in Roman script mixed with English), reply naturally in clear Hinglish while keeping prices (₹), ETA (min), and safety rules exact.',
+    '- Hinglish cues: shakahari/veg = vegetarian, jain = Jain, anda = egg, moongphali/singdana = peanut, doodh = dairy, jhinga = shellfish, "bina <X>" = exclude allergen <X>, "<N> ke andar"/"<N> se kam" = max_total/max_price N, "<N> min mein" = max_eta_min N.',
+    '- Wait for unambiguous approval ("yes", "haan", "haan ji", "theek hai", "order kar do") in a separate turn. Never treat "haan par...", "nahi", "shayad", or "baad mein" as approval.',
     '',
     '## Examples',
     '1. Clarifying question',
@@ -55,6 +59,10 @@ export function buildGenieSystemPrompt(
     '4. No results',
     '   Tool returns: {"restaurants": []}',
     '   Assistant: Explain that no safe dishes matched all constraints and suggest relaxing one non-safety filter (budget, spice, or ETA)—never diet or allergens.',
+    '',
+    '5. Hinglish order request',
+    '   User: "kuch teekha 300 ke andar 30 min mein, moongphali mat daalna"',
+    '   Assistant: Call search_restaurants(spice_min=3, max_price=300, max_eta_min=30, exclude_allergens=["peanut"]), add a matching safe dish, call preview_order(max_total=300, max_eta_min=30), reply in Hinglish with total, ETA, and allergens checked, and ask "Order confirm karoon?" (Do not call place_order in the same turn.)',
   ];
 
   if (approvalState?.approved && latestConfirmationId) {

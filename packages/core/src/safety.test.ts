@@ -22,6 +22,16 @@ describe('normaliseAllergen', () => {
     expect(normaliseAllergen('Prawns')).toBe('shellfish');
   });
 
+  it('normalises Hinglish allergen synonyms', () => {
+    expect(normaliseAllergen('Moongphali')).toBe('peanut');
+    expect(normaliseAllergen('singdana')).toBe('peanut');
+    expect(normaliseAllergen('doodh')).toBe('dairy');
+    expect(normaliseAllergen('anda')).toBe('egg');
+    expect(normaliseAllergen('gehun')).toBe('gluten');
+    expect(normaliseAllergen('jhinga')).toBe('shellfish');
+    expect(normaliseAllergen('kaju')).toBe('cashew');
+  });
+
   it('preserves unknown allergens in normalised lowercase form', () => {
     expect(normaliseAllergen('  Mustard   Seeds ')).toBe('mustard seeds');
     expect(normaliseAllergen('Lupin')).toBe('lupin');
