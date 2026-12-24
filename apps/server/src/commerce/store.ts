@@ -14,6 +14,7 @@ import type {
   OrderStatus,
   OrderStore,
   OrderTx,
+  PastOrderSummary,
 } from '@twiggy/core';
 import {
   cartItems,
@@ -35,6 +36,7 @@ export interface CommerceStore extends CartStore, OrderStore, LifecycleStore {
   getRestaurantById(restaurantId: string): Promise<CatalogRestaurant | null>;
   getDishesByRestaurant(restaurantId: string): Promise<CatalogDish[]>;
   listOrdersByUser(userId: string): Promise<OrderRecord[]>;
+  listOrdersWithItemsByUser?(userId: string): Promise<PastOrderSummary[]>;
 }
 
 /**
@@ -282,6 +284,44 @@ export function createDrizzleCommerceStore(db: Database): CommerceStore {
         .from(orders)
         .where(eq(orders.userId, userId))
         .orderBy(desc(orders.createdAt));
+    },
+
+    async listOrdersWithItemsByUser(userId: string): Promise<PastOrderSummary[]> {
+      const userOrders = await db
+        .select({
+          orderId: orders.id,
+          restaurantId: orders.restaurantId,
+          restaurantName: restaurants.name,
+          status: orders.status,
+          createdAt: orders.createdAt,
+        })
+        .from(orders)
+        .innerJoin(restaurants, eq(orders.restaurantId, restaurants.id))
+        .where(eq(orders.userId, userId))
+        .orderBy(desc(orders.createdAt));
+
+      if (userOrders.length === 0) return [];
+      const orderIds = userOrders.map((o) => o.orderId);
+      const itemRows = await db
+        .select({
+          orderId: orderItems.orderId,
+          dishId: orderItems.dishId,
+          dishName: orderItems.dishNameSnapshot,
+          quantity: orderItems.quantity,
+        })
+        .from(orderItems)
+        .where(inArray(orderItems.orderId, orderIds));
+
+      return userOrders.map((o) => ({
+        orderId: o.orderId,
+        restaurantId: o.restaurantId,
+        restaurantName: o.restaurantName,
+        status: o.status,
+        createdAt: o.createdAt,
+        items: itemRows
+          .filter((i) => i.orderId === o.orderId)
+          .map((i) => ({ dishId: i.dishId, dishName: i.dishName, quantity: i.quantity })),
+      }));
     },
   };
 }

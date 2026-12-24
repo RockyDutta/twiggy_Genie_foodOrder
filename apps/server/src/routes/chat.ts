@@ -1,3 +1,4 @@
+import { deriveUsualOrders, type UsualOrder } from '@twiggy/core';
 import { google } from '@ai-sdk/google';
 import { createMCPClient } from '@ai-sdk/mcp';
 import { stepCountIs, streamText, type ModelMessage } from 'ai';
@@ -10,6 +11,7 @@ import {
 } from '../chat/approval.js';
 import { buildGenieSystemPrompt } from '../chat/prompt.js';
 import type { ChatStore } from '../chat/store.js';
+import type { CommerceStore } from '../commerce/store.js';
 import { jsonError } from '../middleware/error.js';
 import type { AppVariables } from '../middleware/requireAuth.js';
 
@@ -43,6 +45,7 @@ export interface McpClientLike {
 
 export interface ChatRouterOptions {
   chatStore: ChatStore;
+  commerceStore?: CommerceStore;
   requireAuth: MiddlewareHandler<{ Variables: AppVariables }>;
   mcpUrl: string;
   geminiModel?: string;
@@ -144,6 +147,15 @@ export function createChatRouter(options: ChatRouterOptions): Hono<{ Variables: 
         content: m.content,
       }));
 
+    // Load derived usual orders (preference memory) — still re-checked by MCP tools before placing
+    let usualOrders: UsualOrder[] = [];
+    if (options.commerceStore?.listOrdersWithItemsByUser) {
+      const pastOrders = await options.commerceStore
+        .listOrdersWithItemsByUser(user.id)
+        .catch(() => []);
+      usualOrders = deriveUsualOrders(pastOrders);
+    }
+
     const startedAt = Date.now();
     const sessionId = session.id;
 
@@ -165,10 +177,15 @@ export function createChatRouter(options: ChatRouterOptions): Hono<{ Variables: 
 
           const result = runStreamText({
             modelName,
-            system: buildGenieSystemPrompt(user, session.sessionRestrictions, {
-              approved,
-              priorConfirmationIds: Array.from(priorConfirmationIds),
-            }),
+            system: buildGenieSystemPrompt(
+              user,
+              session.sessionRestrictions,
+              {
+                approved,
+                priorConfirmationIds: Array.from(priorConfirmationIds),
+              },
+              usualOrders,
+            ),
             messages,
             tools,
             maxSteps,

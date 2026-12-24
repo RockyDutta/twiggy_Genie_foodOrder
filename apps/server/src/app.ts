@@ -105,6 +105,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Variables: App
         '/',
         createChatRouter({
           chatStore: options.chatStore,
+          commerceStore: options.commerceStore,
           requireAuth,
           mcpUrl: options.mcpUrl ?? 'http://127.0.0.1:3001/mcp',
           geminiModel: options.geminiModel,

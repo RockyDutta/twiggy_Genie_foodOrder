@@ -1,8 +1,9 @@
+import type { UsualOrder } from '@twiggy/core';
 import type { AuthUser } from '../auth/store.js';
 
 /**
- * Builds Genie's system prompt strictly from user profile data and session restrictions.
- * Never includes restaurant descriptions, menu text, or any untrusted catalogue data.
+ * Builds Genie's system prompt strictly from user profile data, session restrictions,
+ * and optional derived usual-order IDs. Never includes restaurant descriptions or menu text.
  */
 export function buildGenieSystemPrompt(
   user: Pick<AuthUser, 'city' | 'diet' | 'allergens' | 'defaultBudget'>,
@@ -11,6 +12,7 @@ export function buildGenieSystemPrompt(
     approved: boolean;
     priorConfirmationIds: readonly string[];
   },
+  usualOrders: readonly UsualOrder[] = [],
 ): string {
   const combinedAllergens = Array.from(
     new Set([...user.allergens, ...sessionRestrictions].filter(Boolean)),
@@ -64,6 +66,20 @@ export function buildGenieSystemPrompt(
     '   User: "kuch teekha 300 ke andar 30 min mein, moongphali mat daalna"',
     '   Assistant: Call search_restaurants(spice_min=3, max_price=300, max_eta_min=30, exclude_allergens=["peanut"]), add a matching safe dish, call preview_order(max_total=300, max_eta_min=30), reply in Hinglish with total, ETA, and allergens checked, and ask "Order confirm karoon?" (Do not call place_order in the same turn.)',
   ];
+
+  if (usualOrders.length > 0) {
+    lines.push(
+      '',
+      '## Usual orders (past preferences — always re-check before ordering)',
+      ...usualOrders.slice(0, 3).map((u) => {
+        const itemsText = u.items
+          .map((i) => `${i.quantity}x ${i.dishName} (${i.dishId})`)
+          .join(', ');
+        return `- ${u.restaurantName ?? u.restaurantId} (${u.restaurantId}, ordered ${u.count}x): ${itemsText}`;
+      }),
+      'You may offer the user their usual order when relevant, but ALWAYS re-run get_menu/add_to_cart/preview_order and wait for explicit approval before place_order.',
+    );
+  }
 
   if (approvalState?.approved && latestConfirmationId) {
     lines.push(

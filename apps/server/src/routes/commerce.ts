@@ -1,11 +1,13 @@
 import {
   addToCart,
   cancelOrder,
+  deriveUsualOrders,
   getMenu,
   previewOrder,
   placeOrder,
   searchRestaurants,
   trackOrder,
+  validateUsualOrder,
   viewCart,
 } from '@twiggy/core';
 import { Hono, type MiddlewareHandler } from 'hono';
@@ -121,6 +123,7 @@ export function createCommerceRouter(
   router.use('/api/restaurants*', options.requireAuth);
   router.use('/api/cart*', options.requireAuth);
   router.use('/api/orders*', options.requireAuth);
+  router.use('/api/preferences*', options.requireAuth);
 
   router.get('/api/restaurants', async (c) => {
     const parsed = searchQuerySchema.safeParse(c.req.query());
@@ -257,6 +260,36 @@ export function createCommerceRouter(
   router.get('/api/orders', async (c) => {
     const list = await options.commerceStore.listOrdersByUser(c.get('userId'));
     return c.json({ orders: list });
+  });
+
+  router.get('/api/preferences/usual', async (c) => {
+    const user = c.get('user');
+    const pastOrders = options.commerceStore.listOrdersWithItemsByUser
+      ? await options.commerceStore.listOrdersWithItemsByUser(user.id)
+      : [];
+    const usuals = deriveUsualOrders(pastOrders);
+    const enriched = [];
+
+    for (const usual of usuals) {
+      const restaurant = await options.commerceStore.getRestaurantById(usual.restaurantId);
+      const restDishes = restaurant
+        ? await options.commerceStore.getDishesByRestaurant(restaurant.id)
+        : [];
+      const validation = validateUsualOrder({
+        user,
+        restaurant,
+        dishes: restDishes,
+        usual,
+        now: nowFn(),
+      });
+      enriched.push({
+        ...usual,
+        lastOrderedAt: usual.lastOrderedAt.toISOString(),
+        ...validation,
+      });
+    }
+
+    return c.json({ usualOrders: enriched });
   });
 
   router.get('/api/orders/:id', async (c) => {

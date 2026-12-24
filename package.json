@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace=@twiggy/server",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspace=@twiggy/core && npm run build --workspace=@twiggy/db && npm run build --workspace=@twiggy/server && npm run build --workspace=@twiggy/web",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p evals/tsconfig.json --noEmit",
     "test": "vitest run",
     "db:migrate": "npm run db:migrate --workspace=@twiggy/db",
