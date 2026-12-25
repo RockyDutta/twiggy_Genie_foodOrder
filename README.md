@@ -6,10 +6,8 @@ All core business rules and safety guardrails (dietary profiles, allergen checks
 
 ## Live URLs
 
-Not yet deployed. `render.yaml` configures both Render services (`twiggy-server` and `twiggy-web`). Update this section with your deployed HTTPS URLs after deploying:
-
-- **Web App (`twiggy-web`):** `<your-render-web-url>`
-- **API & MCP Server (`twiggy-server`):** `<your-render-api-url>` (health: `/health`, MCP: `/mcp`)
+- **Web App (`twiggy-web`):** https://twiggy-web-784n.onrender.com
+- **API & MCP Server (`twiggy-server`):** https://twiggy-server-08tj.onrender.com (health: `/health`, MCP: `/mcp`)
 
 ## Local Setup (Fresh Clone)
 
@@ -141,7 +139,7 @@ npx @modelcontextprotocol/inspector
 {
   "mcpServers": {
     "twiggy": {
-      "url": "https://<your-render-api-url>/mcp",
+      "url": "https://twiggy-server-08tj.onrender.com/mcp",
       "headers": {
         "Authorization": "Bearer <TOKEN>"
       }
@@ -160,7 +158,7 @@ npx @modelcontextprotocol/inspector
       "args": [
         "-y",
         "mcp-remote",
-        "https://<your-render-api-url>/mcp",
+        "https://twiggy-server-08tj.onrender.com/mcp",
         "--header",
         "Authorization: Bearer <TOKEN>"
       ]
