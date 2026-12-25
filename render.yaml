@@ -2,7 +2,7 @@ services:
   - type: web
     name: twiggy-server
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm install && npm run build
     startCommand: npm run start --workspace=@twiggy/server
     healthCheckPath: /health

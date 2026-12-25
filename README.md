@@ -233,7 +233,7 @@ Note on the remaining failure: Intent #5 (`"order 10 paneer biryanis for the off
 ## Web Deployment (Render Static Site)
 
 `render.yaml` defines both services:
-- **`twiggy-server`** (Node Web Service, `starter` plan): set `DATABASE_URL`, `GEMINI_API_KEY`, and `WEB_ORIGIN` / `CORS_ORIGIN` to your deployed `twiggy-web` HTTPS URL.
+- **`twiggy-server`** (Node Web Service, `free` plan): set `DATABASE_URL`, `GEMINI_API_KEY`, and `WEB_ORIGIN` / `CORS_ORIGIN` to your deployed `twiggy-web` HTTPS URL. (Free instances sleep after 15 minutes idle; ping `/health` with a cron monitor during judging if needed.)
 - **`twiggy-web`** (Static Site, publishes `./apps/web/out`): set `NEXT_PUBLIC_API_URL` to your deployed `twiggy-server` HTTPS URL before building.
 
 After deploying, open `twiggy-web` in an incognito window and verify: signup -> edit profile -> chat order flow -> live cart refresh -> preview Confirm -> live order tracking to `DELIVERED`.
