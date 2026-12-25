@@ -3,7 +3,7 @@ services:
     name: twiggy-server
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build
+    buildCommand: npm install --include=dev && npm run build --workspace=@twiggy/core && npm run build --workspace=@twiggy/db && npm run build --workspace=@twiggy/server
     startCommand: npm run start --workspace=@twiggy/server
     healthCheckPath: /health
     envVars:
@@ -26,7 +26,7 @@ services:
   - type: web
     name: twiggy-web
     runtime: static
-    buildCommand: npm install && npm run build --workspace=@twiggy/web
+    buildCommand: npm install --include=dev && npm run build --workspace=@twiggy/web
     staticPublishPath: ./apps/web/out
     routes:
       - type: rewrite
