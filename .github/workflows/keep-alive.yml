@@ -1,0 +1,15 @@
+name: Keep Twiggy Server Awake
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /health endpoint
+        run: curl -fsS --max-time 60 https://twiggy-server-08tj.onrender.com/health
