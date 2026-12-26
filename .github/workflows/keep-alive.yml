@@ -12,4 +12,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ping /health endpoint
-        run: curl -fsS --max-time 60 https://twiggy-server-08tj.onrender.com/health
+        run: curl -fsS --max-time 60 --retry 5 --retry-all-errors --retry-delay 10 https://twiggy-server-08tj.onrender.com/health
