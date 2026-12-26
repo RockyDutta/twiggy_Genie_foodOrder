@@ -8,6 +8,20 @@ All core business rules and safety guardrails (dietary profiles, allergen checks
 
 - **Web App (`twiggy-web`):** https://twiggy-web-784n.onrender.com
 - **API & MCP Server (`twiggy-server`):** https://twiggy-server-08tj.onrender.com (health: `/health`, MCP: `/mcp`)
+- **Keep-Alive:** `cron-job.org` pings `/health` every 5 minutes to keep the Render free instance warm.
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| **Language & Runtime** | TypeScript (strict mode), Node.js (npm workspaces monorepo) |
+| **Frontend (`apps/web`)** | Next.js 15 (`output: 'export'`), React, Tailwind CSS v3, Web Speech API (STT/TTS), `fetch`-based SSE |
+| **Backend (`apps/server`)** | Hono, Zod 4, Argon2id (`@node-rs/argon2`), SHA-256 hashed bearer tokens, SSE, DB-backed order simulator |
+| **MCP Server (`/mcp`)** | Official MCP SDK v2 (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`), Streamable HTTP (8 tools) |
+| **AI Agent (Genie)** | Vercel AI SDK 7 (`ai`), `@ai-sdk/mcp`, `@ai-sdk/google` with Google Gemini (`gemini-3.5-flash-lite`) |
+| **Database (`packages/db`)** | PostgreSQL on Supabase (Session pooler, SSL, `prepare: false`), Drizzle ORM + `drizzle-kit` |
+| **Testing & Evals** | Vitest (24 test files, 136 tests), `evals/run.ts` (40 intents), `evals/mcp_hidden.ts` (15 trap tasks), `evals/hinglish.ts` |
+| **Hosting & Keep-Alive** | Render (Static Site + Web Service), GitHub, `cron-job.org` |
 
 ## Local Setup (Fresh Clone)
 
