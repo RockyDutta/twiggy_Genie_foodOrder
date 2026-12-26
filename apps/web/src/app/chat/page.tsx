@@ -261,7 +261,9 @@ export default function ChatPage() {
 
               setMessages((prev) =>
                 prev.map((m) => {
-                  if (m.id !== assistantBubbleId) return m;
+                  if (m.id !== assistantBubbleId) {
+                    return placedOrderId && m.preview ? { ...m, confirmed: true } : m;
+                  }
                   const tools = [...m.tools];
                   let updated = false;
                   for (let i = tools.length - 1; i >= 0; i--) {
@@ -283,8 +285,8 @@ export default function ChatPage() {
                   return {
                     ...m,
                     tools,
-                    ...(preview ? { preview, confirmed: false } : {}),
-                    ...(placedOrderId ? { orderId: placedOrderId } : {}),
+                    ...(preview ? { preview, confirmed: Boolean(placedOrderId || m.orderId) } : {}),
+                    ...(placedOrderId ? { orderId: placedOrderId, confirmed: true } : {}),
                   };
                 }),
               );
